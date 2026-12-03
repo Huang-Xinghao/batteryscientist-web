@@ -83,7 +83,7 @@ await mkdir(join(project, 'paper'), { recursive: true });
 await mkdir(join(project, 'figures'), { recursive: true });
 await writeFile(
   join(project, 'paper', 'main.tex'),
-  '\\documentclass{article}\n\\begin{document}\nResearch paper\n\\end{document}\n',
+  '\\documentclass{article}\n\\usepackage{graphicx}\n\\begin{document}\nResearch paper\n\\includegraphics{../figures/test.png}\n\\end{document}\n',
 );
 // A real, two-page document exercises PDF rendering and navigation in the browser.
 function fixturePdf() {

@@ -432,3 +432,98 @@
     transition: none;
   }
 }
+
+.conversation-panel .pending-messages {
+  margin: 0 2px 10px;
+  padding: 10px 12px 5px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  max-height: 230px;
+  overflow-y: auto;
+}
+.conversation-panel .pending-messages-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 18px;
+}
+.pending-messages-label > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pending-messages-note {
+  opacity: 0.65;
+}
+.pending-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+.conversation-panel .pending-message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.conversation-panel .pending-message + .pending-message {
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.conversation-panel .pending-message p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 72px;
+  overflow-y: auto;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.conversation-panel .pending-message-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.conversation-panel .pending-message-actions .ant-btn {
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  gap: 4px;
+}
+.conversation-panel .pending-message-actions .pending-steer {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.conversation-panel .pending-message-actions .ant-btn:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.conversation-panel .pending-message-actions .pending-remove {
+  width: 24px;
+  padding: 0;
+  opacity: 0.55;
+}
+.conversation-panel .pending-message-actions .pending-remove:hover {
+  opacity: 1;
+}
+@media (max-width: 600px) {
+  .conversation-panel .pending-messages {
+    padding: 8px 10px 4px;
+  }
+  .conversation-panel .pending-message {
+    gap: 8px;
+  }
+  .pending-messages-note {
+    font-size: 10px;
+  }
+}

@@ -352,3 +352,44 @@
   padding-bottom: 0;
   border-left-color: transparent;
 }
+
+/* One foldable record per task: progress prose interleaved with tool activity. */
+.execution-journey {
+  margin: 4px 0 14px;
+  min-width: 0;
+}
+.journey-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.journey-summary:hover {
+  color: var(--ink);
+}
+.journey-summary > .anticon:last-child {
+  font-size: 10px;
+  transform: rotate(-90deg);
+}
+.journey-summary > .anticon.is-open:last-child {
+  transform: none;
+}
+.journey-content {
+  padding: 6px 0 0 12px;
+  border-left: 1px solid var(--line);
+}
+.journey-content[hidden] {
+  display: none;
+}
+.journey-content .agent-message {
+  color: var(--ink-2);
+}
+.journey-content .message-role {
+  font-size: 11px;
+}

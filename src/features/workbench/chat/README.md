@@ -7,3 +7,9 @@
 - `conversation.css`：参考上述气泡/产物卡片和 `features/chat/components/MessageInputComponent.vue`，20px 用户气泡、一体式输入边框和焦点轮廓；适配当前绿色主题与窄屏。
 
 保留后端执行记录、专家问答和文件冲突保护契约。上游为 MIT，版权与授权全文位于 `src/shared/file-preview/STORAGENT-LICENSE.txt`。
+
+## 运行过程
+
+`ExecutionJourney.tsx` 将同次运行的进展说明、阶段交接与工具记录串联，运行时展开，结束后折叠；最终答复保留在外部。
+后端 `assistant_output.data.output_kind` 区分 `progress` 与 `final`，旧记录通过后续工具活动识别过程说明。
+刷新后从既有活动历史恢复；更早记录仍由原分页入口加载。进展文案来自 Agent 对实际工作的公开说明，不生成或伪造内部推理。

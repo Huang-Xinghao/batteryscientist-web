@@ -117,7 +117,7 @@ test('expert review submits explicit feedback with a version token', async ({ pa
     .getByPlaceholder('输入你的回答或修改意见；留空表示接受当前产物并继续。')
     .fill('优先研究跨电芯泛化');
   await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await page.getByRole('button', { name: /确\s*定/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => body?.answer).toBe('优先研究跨电芯泛化');
   expect(body?.action).toBe('review');
   expect(typeof body?.checkpoint_token).toBe('string');
@@ -208,10 +208,6 @@ test('review questions have independent drafts and submit their matching answers
   await second.fill('NASA 和 CALCE');
   await expect(page.getByText('已回答 2 / 2')).toBeVisible();
   await page.getByLabel('专家反馈').fill('先完成文献对照');
-  await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await page.getByRole('button', { name: /取\s*消/ }).click();
-  await expect(first).toHaveValue('优先跨电芯泛化');
-  await expect(second).toHaveValue('NASA 和 CALCE');
   let fail = true;
   let body: Record<string, unknown> | undefined;
   await page.route('**/api/projects/*/runs', async (route) => {
@@ -222,17 +218,16 @@ test('review questions have independent drafts and submit their matching answers
     });
   });
   await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await page.getByRole('button', { name: /确\s*定/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('检查点已更新，请刷新')).toBeVisible();
   await expect(first).toHaveValue('优先跨电芯泛化');
   await expect(second).toHaveValue('NASA 和 CALCE');
   fail = false;
-  await page.getByRole('button', { name: /取\s*消/ }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await first.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'artifacts/review-question-answers-mobile.png' });
   await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await page.getByRole('button', { name: /确\s*定/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(first).toHaveValue('');
   await expect(second).toHaveValue('');
   expect(body?.answer).toBe(
@@ -456,7 +451,7 @@ test('mobile conversation sends checkpoint feedback and opens the artifact works
   });
   await page.getByLabel('专家反馈').fill('优先验证跨电芯泛化');
   await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await page.getByRole('button', { name: /确\s*定/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => body?.answer).toBe('优先验证跨电芯泛化');
   expect(body?.action).toBe('review');
   expect(typeof body?.checkpoint_token).toBe('string');
@@ -599,11 +594,32 @@ test('gallery filters images, recovers failed loads and opens the preview', asyn
 });
 
 test('single image opens the shared sibling preview', async ({ page }) => {
+  await page.route('**/api/projects/*/files', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const image = data.files.find((file: { path: string }) => file.path === 'figures/test.png');
+    await route.fulfill({
+      response,
+      json: {
+        ...data,
+        files: [
+          ...data.files.map((file: { path: string }) =>
+            file.path === image.path ? { ...file, paper_figure: true } : file,
+          ),
+          { ...image, path: 'figures/aaa.png', paper_figure: true },
+        ],
+      },
+    });
+  });
   await openFixture(page);
   await page.getByRole('combobox', { name: '选择项目文件' }).fill('figures/test.png');
   await page.locator('.directory-file').filter({ hasText: 'test.png' }).click();
   await page.locator('.image-preview .ant-image').click();
-  await expect(page.locator('.ant-image-preview-img')).toBeVisible();
+  const preview = page.locator('.ant-image-preview-img');
+  await expect(preview).toBeVisible();
+  const inline = page.locator('.image-preview img');
+  await expect(preview).toHaveAttribute('src', (await inline.getAttribute('src'))!);
+  await expect(page.locator('.ant-image-preview-switch-left')).toBeVisible();
 });
 
 test('message copy and reuse protect an existing composer draft', async ({ page, context }) => {
@@ -665,34 +681,70 @@ test('completed project messages use routing instead of resuming improvement', a
   await page.unrouteAll({ behavior: 'wait' });
 });
 
-test('running project retains unaccepted messages without stopping the task', async ({ page }) => {
-  await page.route(/\/api\/projects\/[^/?]+$/, async (route) => {
-    const response = await route.fetch();
-    const project = await response.json();
-    project.status = 'running';
-    project.state.status = 'running';
-    project.state.expert_checkpoint = null;
-    await route.fulfill({ response, json: project });
-  });
-  let prompt = '';
-  await page.route('**/api/projects/*/messages', async (route) => {
-    if (route.request().method() === 'GET') return route.fallback();
-    prompt = route.request().postDataJSON().prompt;
-    await route.fulfill({
-      json: { intent: 'status', accepted: false, reply: '当前任务仍在执行，请稍后提交。' },
+for (const width of [1512, 390]) {
+  test(`running messages queue, survive reload, steer and remove ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.route(/\/api\/projects\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      const project = await response.json();
+      project.status = 'running';
+      project.state.status = 'running';
+      project.state.expert_checkpoint = null;
+      await route.fulfill({ response, json: project });
     });
+    let items: { id: string; prompt: string; created_at: string; priority: number }[] = [];
+    let steered = '';
+    await page.route('**/api/projects/*/pending-messages', async (route) => {
+      if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON();
+        items.push({
+          id: String(items.length + 1),
+          prompt: body.prompt,
+          created_at: new Date().toISOString(),
+          priority: 0,
+        });
+        await route.fulfill({ status: 202, json: { id: items.at(-1)!.id } });
+      } else await route.fulfill({ json: items });
+    });
+    await page.route('**/api/projects/*/pending-messages/*/steer', async (route) => {
+      steered = route.request().url().split('/').at(-2)!;
+      items = items.filter((item) => item.id !== steered);
+      await route.fulfill({ json: { status: 'steering' } });
+    });
+    await page.route('**/api/projects/*/pending-messages/*', async (route) => {
+      if (route.request().method() !== 'DELETE') return route.fallback();
+      items = items.filter((item) => item.id !== route.request().url().split('/').at(-1));
+      await route.fulfill({ json: { status: 'removed' } });
+    });
+    await page.route('**/api/projects/*/messages', async (route) => {
+      if (route.request().method() === 'GET') return route.fallback();
+      throw new Error('Running messages must enter the queue');
+    });
+    await openFixture(page);
+    if (width <= 1000) await page.getByRole('button', { name: '研究对话', exact: true }).click();
+    const draft = page.getByRole('textbox', { name: '研究指令' });
+    await draft.fill('改用新的数据集');
+    await page.getByRole('button', { name: '发送研究指令' }).click();
+    await expect(draft).toHaveValue('');
+    await expect(page.getByLabel('待发送消息', { exact: true })).toContainText('改用新的数据集');
+    await page.reload();
+    await expect(page.getByLabel('待发送消息', { exact: true })).toContainText('改用新的数据集');
+    await draft.fill('这一条可以移除');
+    await page.getByRole('button', { name: '发送研究指令' }).click();
+    await expect(page.getByLabel('待发送消息', { exact: true })).toContainText('这一条可以移除');
+    await page.getByRole('button', { name: '移除待发送消息：这一条可以移除', exact: true }).click();
+    await expect(page.getByLabel('待发送消息', { exact: true })).not.toContainText(
+      '这一条可以移除',
+    );
+    await page.getByRole('button', { name: '引导', exact: true }).click();
+    await expect.poll(() => steered).toBe('1');
+    await expect(page.getByLabel('待发送消息', { exact: true })).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.unrouteAll({ behavior: 'wait' });
   });
-  await openFixture(page);
-  await page.getByRole('textbox', { name: '研究指令' }).fill('现在进度怎么样？');
-  await page.getByRole('button', { name: '发送研究指令' }).click();
-  await expect.poll(() => prompt).toBe('现在进度怎么样？');
-  await expect(page.getByRole('textbox', { name: '研究指令' })).toHaveValue('现在进度怎么样？');
-  await expect(page.getByText('当前任务仍在执行，请稍后提交。')).toBeVisible();
-  await expect(
-    page.locator('.chat-composer').getByRole('button', { name: '停止运行' }),
-  ).toBeVisible();
-  await page.unrouteAll({ behavior: 'wait' });
-});
+}
 
 for (const width of [1512, 390]) {
   test(`方案交付后运行实验时可打开已有报告 ${width}px`, async ({ page }) => {

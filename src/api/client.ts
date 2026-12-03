@@ -11,6 +11,7 @@ export type FileList = Schemas['FileListView'];
 export type FileContent = Schemas['FileContentView'];
 export type RunInput = Schemas['RunCreate'];
 export type RunAccepted = Schemas['RunAccepted'];
+export type PendingMessage = { id: string; prompt: string; created_at: string; priority: number };
 export type MessageBusy = Schemas['MessageBusy'];
 export type Health = Schemas['HealthView'];
 export type LaboratorySnapshot = Schemas['SnapshotView'];
@@ -83,6 +84,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  pendingMessages: (id: string) => request<PendingMessage[]>(`/projects/${id}/pending-messages`),
+  enqueueMessage: (id: string, body: { prompt: string; mode: 'auto' | 'expert' }) =>
+    request<{ id: string }>(`/projects/${id}/pending-messages`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  steerMessage: (id: string, messageId: string) =>
+    request(`/projects/${id}/pending-messages/${messageId}/steer`, { method: 'POST' }),
+  removePendingMessage: (id: string, messageId: string) =>
+    request(`/projects/${id}/pending-messages/${messageId}`, { method: 'DELETE' }),
   messages: (id: string, before?: string) =>
     request<Schemas['MessageHistoryView']>(
       `/projects/${id}/messages${before ? `?before=${encodeURIComponent(before)}` : ''}`,

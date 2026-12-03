@@ -50,6 +50,18 @@ export function artifactStage(path: string): string | undefined {
   // Unattributed root notes and repository documentation are not stage outputs.
 }
 
+export function isPaperFigure(file: ProjectFile): boolean {
+  if (file.paper_figure != null) return file.paper_figure;
+  const path = file.path.replaceAll('\\', '/').toLowerCase();
+  if (/(?:^|\/)(?:final[_-]?check|visual[_-]?check|preflight|previews?|architecture|ai_generated|revision[^/]*)(?:\/|$)/.test(path))
+    return false;
+  return /^(?:figures?|images?|plots?|charts?)\//.test(path) || /^paper\/(?:figures?|images?|plots?)\//.test(path);
+}
+
 export function stageArtifacts(files: ProjectFile[]) {
-  return files.filter((file) => artifactStage(file.path));
+  return files.filter((file) => {
+    const stage = artifactStage(file.path);
+    return stage && (stage !== 'paper_figure' ||
+      !/\.(pdf|png|jpe?g|webp|gif|svg)$/i.test(file.path) || isPaperFigure(file));
+  });
 }

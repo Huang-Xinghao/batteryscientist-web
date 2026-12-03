@@ -5,6 +5,9 @@ import {
   ArrowDownOutlined,
   ArrowUpOutlined,
   CheckOutlined,
+  CloseOutlined,
+  EnterOutlined,
+  ClockCircleOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
@@ -15,6 +18,7 @@ import {
   statusLabels,
   type ActivityEvent,
   type NodeInfo,
+  type PendingMessage,
   type Project,
   type ProjectFile,
   type UserQuestion,
@@ -33,6 +37,7 @@ import {
 } from './agents';
 import { activityLabel, conversationEvents } from './chat/activity';
 import { ProcessGroup } from './chat/ProcessGroup';
+import { ExecutionJourney } from './chat/ExecutionJourney';
 import { toolStep, type Step } from './chat/steps';
 import { StreamingMarkdown } from './chat/StreamingMarkdown';
 import { ThinkingBubble } from './chat/ThinkingBubble';
@@ -71,6 +76,11 @@ export function Conversation({
   onAnswer,
   onStop,
   stopping = false,
+  pendingMessages,
+  onSteer,
+  onRemovePending,
+  steeringId,
+  removingId,
   pending,
 }: {
   mode: 'auto' | 'expert';
@@ -90,6 +100,11 @@ export function Conversation({
   onAnswer: (question: UserQuestion, answer: string) => Promise<void>;
   onStop: () => void;
   stopping?: boolean;
+  pendingMessages: PendingMessage[];
+  onSteer: (id: string) => void;
+  onRemovePending: (id: string) => void;
+  steeringId?: string;
+  removingId?: string;
   pending: boolean;
 }) {
   const { modal } = App.useApp();
@@ -642,7 +657,7 @@ export function Conversation({
     };
     return titles[event.kind] ? { ...base, title: titles[event.kind] } : null;
   }
-  function renderTimeline() {
+  function renderTimelineItems(items: TimelineItem[], segmentLive = running) {
     const blocks: ReactNode[] = [];
     let group: ActivityEvent[] = [];
     // An invisible marker where each stage first appears, so the progress track can scroll here.
@@ -670,13 +685,13 @@ export function Conversation({
           <ProcessGroup
             key={`group-${group[0].id}`}
             steps={steps}
-            live={trailing && running}
+            live={trailing && segmentLive}
             endedAt={group.at(-1)?.created_at}
           />,
         );
       group = [];
     };
-    for (const item of timeline) {
+    for (const item of items) {
       if (item.event && groupedKinds.has(item.event.kind)) {
         group.push(item.event);
         continue;
@@ -687,6 +702,85 @@ export function Conversation({
       blocks.push(block);
     }
     flush(true);
+    return blocks;
+  }
+  function renderTimeline() {
+    const blocks: ReactNode[] = [];
+    let segment: TimelineItem[] = [];
+    const flush = () => {
+      if (!segment.length) return;
+      const runId = segment[0].event?.run_id;
+      const runLive = running && runId === latestRun;
+      const outputs = segment.filter((item) => item.event?.kind === 'assistant_output');
+      const hasProgress = outputs.some((item) => {
+        const event = item.event!;
+        return (
+          event.data.output_kind === 'progress' ||
+          (event.data.streaming === true && runLive) ||
+          segment.some(
+            (later) =>
+              later.event &&
+              later.event.id > event.id &&
+              ['tool_start', 'tool_end'].includes(later.event.kind) &&
+              later.event.data.task_id === event.data.task_id &&
+              later.event.data.role === event.data.role,
+          )
+        );
+      });
+      if (!hasProgress) {
+        blocks.push(...renderTimelineItems(segment, runLive));
+        segment = [];
+        return;
+      }
+      // A final reply remains outside the folded process. Worker milestones stay inside
+      // the main conversation; in a worker view its own final reply remains visible.
+      const candidate =
+        [...outputs].reverse().find((item) => {
+          const event = item.event!;
+          return visibleRole !== 'all' || eventActor(event) === 'main';
+        }) || (!runLive ? outputs.at(-1) : undefined);
+      const final =
+        candidate &&
+        candidate.event!.data.streaming !== true &&
+        candidate.event!.data.output_kind !== 'progress' &&
+        !segment.some(
+          (item) =>
+            item.event &&
+            item.event.id > candidate.event!.id &&
+            ['tool_start', 'tool_end'].includes(item.event.kind) &&
+            item.event.data.role === candidate.event!.data.role,
+        )
+          ? candidate
+          : undefined;
+      const process = segment.filter((item) => item !== final);
+      if (process.length) {
+        const run = project.runs.find((entry) => entry.id === runId);
+        const last = segment.at(-1)!;
+        blocks.push(
+          <ExecutionJourney
+            key={`journey-${runId}-${segment[0].key}`}
+            live={runLive}
+            startedAt={run?.created_at || segment[0].time}
+            endedAt={String(run?.finished_at || last.time)}
+            interrupted={!!run && !['completed', 'running'].includes(run.status)}
+          >
+            {renderTimelineItems(process, runLive)}
+          </ExecutionJourney>,
+        );
+      }
+      if (final) blocks.push(renderItem(final));
+      segment = [];
+    };
+    for (const item of timeline) {
+      if (!item.event || item.event.kind === 'conversation_turn') {
+        flush();
+        blocks.push(renderItem(item));
+      } else {
+        if (segment.length && segment[0].event?.run_id !== item.event.run_id) flush();
+        segment.push(item);
+      }
+    }
+    flush();
     return blocks;
   }
   // While an agent works and no reply is streaming yet, say so instead of going quiet.
@@ -930,6 +1024,52 @@ export function Conversation({
                 message="回答与补充意见合计不能超过 20,000 字，请精简后提交。"
               />
             )}
+            {pendingMessages.length > 0 && (
+              <div className="pending-messages" aria-label="待发送消息">
+                <div className="pending-messages-label">
+                  <span>
+                    <ClockCircleOutlined /> 待发送
+                    {pendingMessages.length > 1 && (
+                      <span className="pending-count">{pendingMessages.length}</span>
+                    )}
+                  </span>
+                  <span className="pending-messages-note">当前任务结束后发送</span>
+                </div>
+                {pendingMessages.map((item) => (
+                  <div className="pending-message" key={item.id}>
+                    <p>{item.prompt}</p>
+                    <div className="pending-message-actions">
+                      <Tooltip title="停止当前任务，并优先发送这条消息">
+                        <Button
+                          type="text"
+                          className="pending-steer"
+                          icon={<EnterOutlined />}
+                          size="small"
+                          aria-label="引导"
+                          loading={steeringId === item.id}
+                          disabled={
+                            !!steeringId || !!removingId || project.status === 'external_running'
+                          }
+                          onClick={() => onSteer(item.id)}
+                        >
+                          引导
+                        </Button>
+                      </Tooltip>
+                      <Button
+                        type="text"
+                        className="pending-remove"
+                        icon={<CloseOutlined />}
+                        size="small"
+                        aria-label={`移除待发送消息：${item.prompt}`}
+                        disabled={!!steeringId || !!removingId}
+                        loading={removingId === item.id}
+                        onClick={() => onRemovePending(item.id)}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className={`chat-composer ${pending ? 'is-submitting' : ''}`}>
               <Input.TextArea
                 ref={input}
@@ -937,9 +1077,11 @@ export function Conversation({
                 placeholder={
                   checkpoint
                     ? '输入你的回答或修改意见；留空表示接受当前产物并继续。'
-                    : project.state.project_goal
-                      ? '提问、修改指定产物，或继续中断的任务…'
-                      : '聊聊你的想法，或提出一个问题…'
+                    : running
+                      ? '补充消息，当前任务结束后自动发送…'
+                      : project.state.project_goal
+                        ? '提问、修改指定产物，或继续中断的任务…'
+                        : '聊聊你的想法，或提出一个问题…'
                 }
                 value={text}
                 onChange={(event) => setText(event.target.value)}
@@ -1015,7 +1157,7 @@ export function Conversation({
               {running
                 ? project.status === 'external_running'
                   ? '任务由终端启动，请在原终端管理。'
-                  : '任务在后台持续运行，关闭页面后仍会继续。'
+                  : 'Enter 加入待发送 · 点击「引导」停止当前任务并优先发送'
                 : checkpoint
                   ? '审阅右侧产物后提交反馈，或留空确认并继续。'
                   : 'Enter 发送 · Shift + Enter 换行 · 研究会调用模型与工具'}

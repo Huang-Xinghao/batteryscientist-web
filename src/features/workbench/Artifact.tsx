@@ -341,7 +341,7 @@ function FileArtifact({
             <div className="image-preview">
               <Image.PreviewGroup
                 items={images.map((image) => ({
-                  src: api.download(projectId, image.path),
+                  src: `${api.download(projectId, image.path)}&v=${image.modified}`,
                   alt: image.path,
                 }))}
                 preview={{
@@ -353,19 +353,10 @@ function FileArtifact({
               >
                 <Image
                   alt={path}
-                  src={api.download(projectId, path)}
-                  preview={{
-                    onVisibleChange: (open) => {
-                      if (open) {
-                        setImageIndex(
-                          Math.max(
-                            0,
-                            images.findIndex((image) => image.path === path),
-                          ),
-                        );
-                        setImagePreview(true);
-                      }
-                    },
+                  src={`${api.download(projectId, path)}&v=${source?.modified}`}
+                  onClick={() => {
+                    setImageIndex(Math.max(0, images.findIndex((image) => image.path === path)));
+                    setImagePreview(true);
                   }}
                 />
               </Image.PreviewGroup>

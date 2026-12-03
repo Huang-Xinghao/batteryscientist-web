@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { artifactStage } from '../src/features/workbench/artifactStages';
+import { artifactStage, stageArtifacts } from '../src/features/workbench/artifactStages';
 
 test('paper sources remain available while temporary and implementation files stay hidden', () => {
   const expected = {
@@ -94,4 +94,19 @@ test('stage selector lists only deliverables without nesting physical folders or
   await page.getByRole('button', { name: /^论文写作，/ }).click();
   await expect(page.locator('.monaco-editor')).toBeVisible();
   await expect(page.locator('.artifact-directory')).toContainText('main.tex');
+});
+
+
+test('drawing deliverables follow manuscript references and exclude check screenshots', () => {
+  const files = [
+    { path: 'paper/final_check/page-01.png', paper_figure: false },
+    { path: 'figures/architecture/architecture_tikz.png', paper_figure: false },
+    { path: 'figures/final/fig1.pdf', paper_figure: true },
+    { path: 'figures/final/fig1.png', paper_figure: true },
+    { path: 'figures/final/unused.png', paper_figure: false },
+  ].map((file) => ({ ...file, size: 100, modified: 1 }));
+  expect(stageArtifacts(files).map((file) => file.path)).toEqual([
+    'figures/final/fig1.pdf', 'figures/final/fig1.png',
+  ]);
+  expect(stageArtifacts([{ path: 'paper/final_check/page-02.png', size: 100, modified: 1 }])).toEqual([]);
 });

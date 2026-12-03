@@ -9,20 +9,25 @@ test.afterEach(async ({ page }) => {
 type Step = [kind: string, data: Record<string, unknown>];
 
 /** A running project whose activity history is exactly `steps`. */
-async function openWithActivity(page: Page, steps: Step[], running = true) {
+async function openWithActivity(
+  page: Page,
+  steps: Step[],
+  running: boolean | (() => boolean) = true,
+) {
   await page.route(/\/api\/projects\/[^/?]+$/, async (route) => {
     const response = await route.fetch();
     const project = await response.json();
+    const live = typeof running === 'function' ? running() : running;
     await route.fulfill({
       response,
       json: {
         ...project,
-        status: running ? 'running' : 'completed',
+        status: live ? 'running' : 'completed',
         state: { ...project.state, status: 'running', current_node: 'literature' },
         runs: [
           {
             id: RUN,
-            status: running ? 'running' : 'completed',
+            status: live ? 'running' : 'completed',
             created_at: new Date(Date.now() - 60_000).toISOString(),
             options: { action: 'coordinate', message_prompt: '调研跨电芯泛化' },
           },
@@ -37,16 +42,16 @@ async function openWithActivity(page: Page, steps: Step[], running = true) {
     return route.fulfill({
       json: {
         has_more: false,
-        events: url.searchParams.get('after')
-          ? []
-          : steps.map(([kind, data], index) => ({
-              id: 500 + index,
-              project_id: projectId,
-              run_id: RUN,
-              kind,
-              data: { role: 'idea_generator', phase: 'literature', iteration: 1, ...data },
-              created_at: new Date(base + index * 4_000).toISOString(),
-            })),
+        events: steps
+          .map(([kind, data], index) => ({
+            id: 500 + index,
+            project_id: projectId,
+            run_id: RUN,
+            kind,
+            data: { role: 'idea_generator', phase: 'literature', iteration: 1, ...data },
+            created_at: new Date(base + index * 4_000).toISOString(),
+          }))
+          .filter((event) => event.id > Number(url.searchParams.get('after') || 0)),
       },
     });
   });
@@ -247,3 +252,48 @@ test('an agent working without streamed text shows that it is thinking', async (
   await openWithActivity(page, [['model_start', { role: 'main', phase: 'coordinator' }]]);
   await expect(page.getByRole('status').filter({ hasText: '正在思考' })).toBeVisible();
 });
+
+for (const width of [1512, 390]) {
+  test(`progress notes and tools fold together after completion at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let running = true;
+    const steps: Step[] = [
+      ['assistant_output', { content: '先核对当前数据来源。', output_kind: 'progress' }],
+      ...tools,
+      [
+        'assistant_output',
+        { content: '已确认数据来源，正在整理主要发现。', output_kind: 'progress', iteration: 2 },
+      ],
+    ];
+    await openWithActivity(page, steps, () => running);
+    const journey = page.getByRole('region', { name: '任务过程' });
+    const toggle = journey.locator('.journey-summary');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      journey.getByText('已确认数据来源，正在整理主要发现。', { exact: true }),
+    ).toBeVisible();
+    running = false;
+    steps.push([
+      'assistant_output',
+      { content: '最终结论：已完成文献整理。', output_kind: 'final', iteration: 3 },
+    ]);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false', { timeout: 20000 });
+    await expect(page.getByText('最终结论：已完成文献整理。', { exact: true })).toBeVisible();
+    await expect(journey.getByText('先核对当前数据来源。', { exact: true })).toBeHidden();
+    await toggle.click();
+    await expect(journey.getByText('先核对当前数据来源。', { exact: true })).toBeVisible();
+    await journey.getByRole('button', { name: /已完成 2 步/ }).click();
+    await journey.getByRole('button', { name: /^阅读范式库条目/ }).click();
+    await expect(journey.getByText('论文摘要', { exact: true })).toBeVisible();
+    await page.reload();
+    const restored = page.getByRole('region', { name: '任务过程' });
+    await expect(restored.locator('.journey-summary')).toHaveAttribute('aria-expanded', 'false');
+    await restored.locator('.journey-summary').click();
+    await expect(
+      restored.getByText('已确认数据来源，正在整理主要发现。', { exact: true }),
+    ).toBeVisible();
+  });
+}

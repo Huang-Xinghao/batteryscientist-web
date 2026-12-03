@@ -88,6 +88,42 @@ function ProjectWorkbench({ id, nodes }: { id: string; nodes: NodeInfo[] }) {
     },
     onError: (reason: Error) => message.error(reason.message),
   });
+  const pendingMessages = useQuery({
+    queryKey: ['pending-messages', id],
+    queryFn: () => api.pendingMessages(id),
+    refetchInterval: 2000,
+  });
+  const previousPending = useRef<string[]>([]);
+  useEffect(() => {
+    if (!pendingMessages.data) return;
+    const ids = pendingMessages.data.map((item) => item.id);
+    if (previousPending.current.some((item) => !ids.includes(item))) {
+      client.invalidateQueries({ queryKey: ['messages', id] });
+      client.invalidateQueries({ queryKey: ['project', id] });
+    }
+    previousPending.current = ids;
+  }, [pendingMessages.data, client, id]);
+  function refreshMessages() {
+    activity.refresh();
+    client.invalidateQueries({ queryKey: ['pending-messages', id] });
+    client.invalidateQueries({ queryKey: ['project', id] });
+    client.invalidateQueries({ queryKey: ['messages', id] });
+  }
+  const enqueue = useMutation({
+    mutationFn: (body: { prompt: string; mode: 'auto' | 'expert' }) => api.enqueueMessage(id, body),
+    onSuccess: refreshMessages,
+    onError: (reason: Error) => message.error(reason.message),
+  });
+  const steer = useMutation({
+    mutationFn: (messageId: string) => api.steerMessage(id, messageId),
+    onSuccess: refreshMessages,
+    onError: (reason: Error) => message.error(reason.message),
+  });
+  const removePending = useMutation({
+    mutationFn: (messageId: string) => api.removePendingMessage(id, messageId),
+    onSuccess: refreshMessages,
+    onError: (reason: Error) => message.error(reason.message),
+  });
   const stop = useMutation({
     mutationFn: () => api.stop(id),
     onSuccess: () => {
@@ -213,33 +249,19 @@ function ProjectWorkbench({ id, nodes }: { id: string; nodes: NodeInfo[] }) {
       message.warning('请先保存产物修改，再提交研究指令');
       throw new Error('unsaved');
     }
-    if (checkpoint) {
+    if (running || (pendingMessages.data?.length ?? 0) > 0) {
+      await enqueue.mutateAsync({ prompt: text, mode });
+    } else if (checkpoint) {
       const values: RunInput = {
         action: 'review',
         answer: text,
         checkpoint_token: p.checkpoint_token,
       };
-      await new Promise<void>((resolve, reject) => {
-        modal.confirm({
-          title: text.trim() ? '提交意见并继续研究？' : '确认当前产物并继续？',
-          content: '系统将校验当前产物版本，并根据反馈继续研究。',
-          onOk: async () => {
-            try {
-              await run.mutateAsync(values);
-              resolve();
-            } catch (reason) {
-              reject(reason);
-              throw reason;
-            }
-          },
-          onCancel: () => reject(new Error('cancelled')),
-        });
-      });
+      await run.mutateAsync(values);
     } else {
       const result = await sendMessage.mutateAsync({ prompt: text, mode });
       if ('accepted' in result && !result.accepted) {
-        message.info(result.reply);
-        throw new Error('not accepted');
+        await enqueue.mutateAsync({ prompt: text, mode });
       }
     }
   }
@@ -324,7 +346,12 @@ function ProjectWorkbench({ id, nodes }: { id: string; nodes: NodeInfo[] }) {
           onSend={send}
           stopping={stop.isPending}
           onStop={stopRun}
-          pending={run.isPending || sendMessage.isPending}
+          pendingMessages={pendingMessages.data ?? []}
+          onSteer={(messageId) => steer.mutate(messageId)}
+          onRemovePending={(messageId) => removePending.mutate(messageId)}
+          steeringId={steer.isPending ? steer.variables : undefined}
+          removingId={removePending.isPending ? removePending.variables : undefined}
+          pending={run.isPending || sendMessage.isPending || enqueue.isPending}
         />
         {researchStarted && (
           <>

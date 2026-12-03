@@ -4,7 +4,7 @@ import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/ic
 import { api, type ProjectFile } from '../../api/client';
 import { formatArtifactSize, isImagePath } from '../../shared/file-preview/display';
 import './gallery.css';
-import { artifactStage, artifactStages } from './artifactStages';
+import { artifactStage, artifactStages, isPaperFigure } from './artifactStages';
 
 function FigureCard({ projectId, file }: { projectId: string; file: ProjectFile }) {
   const [dimensions, setDimensions] = useState('');
@@ -73,7 +73,7 @@ function FigureCard({ projectId, file }: { projectId: string; file: ProjectFile 
 export function FigureGallery({ projectId, files }: { projectId: string; files: ProjectFile[] }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('path');
-  const images = files.filter((file) => isImagePath(file.path));
+  const images = files.filter((file) => isImagePath(file.path) && isPaperFigure(file));
   const visible = images
     .filter((file) =>
       `${file.path} ${artifactStages.find((entry) => entry.id === artifactStage(file.path))?.label || ''}`
