@@ -3,6 +3,9 @@
   min-width: 0;
 }
 .artifact-directory-popup {
+  /* Alignment measures temporary coordinates synchronously. Even the global
+     reduced-motion transition must not animate those positioning changes. */
+  transition: none !important;
   width: min(560px, calc(100vw - 24px));
   padding: 6px;
   border: 1px solid var(--line);

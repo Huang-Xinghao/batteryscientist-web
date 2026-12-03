@@ -416,6 +416,9 @@ test('conversation replays execution output and opens artifacts in the workspace
     });
   });
   await openFixture(page);
+  const journey = page.getByRole('region', { name: '任务过程' });
+  await expect(journey.locator('.journey-summary')).toHaveAttribute('aria-expanded', 'false');
+  await journey.locator('.journey-summary').click();
   await expect(page.getByText('已比较已有证据，接下来检查跨电芯泛化。')).toBeVisible();
   // Tool calls fold into one steps block; expand it, then open the step's details.
   const process = page.getByRole('region', { name: '执行过程' });
@@ -434,6 +437,8 @@ test('conversation replays execution output and opens artifacts in the workspace
   await expect(page.locator('.conversation-panel')).toBeHidden();
   await page.getByRole('button', { name: '恢复分栏' }).click();
   await page.reload();
+  await expect(journey.locator('.journey-summary')).toHaveAttribute('aria-expanded', 'false');
+  await journey.locator('.journey-summary').click();
   await expect(page.getByText('已比较已有证据，接下来检查跨电芯泛化。')).toBeVisible();
   await page.screenshot({ path: 'artifacts/conversation-workspace-desktop.png' });
 });
