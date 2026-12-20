@@ -32,10 +32,6 @@ export function ChatArtifactCard({
     extension === 'PDF' ? FilePdfOutlined : extension === 'TEX' ? CodeOutlined : FileTextOutlined;
   return (
     <div className="chat-deliverable" data-kind={extension.toLowerCase()} data-stage={stage}>
-      <div className="chat-deliverable-heading">
-        <span className="deliverable-dot" />
-        阶段产物<span>{extension}</span>
-      </div>
       <button
         type="button"
         className="chat-artifact"
@@ -47,26 +43,26 @@ export function ChatArtifactCard({
         </span>
         <span className="deliverable-info">
           <strong>{title}</strong>
-          <small title={path}>{path}</small>
+          <small title={path}>
+            {file ? `${formatArtifactSize(file.size)} · ` : ''}
+            {path.split('/').pop()}
+          </small>
         </span>
         <ArrowUpOutlined className="deliverable-arrow" />
       </button>
-      <div className="chat-deliverable-footer">
-        <span>{file ? formatArtifactSize(file.size) : extension} · 在工作区查看与编辑</span>
-        {file && (
-          <Tooltip title="下载文件">
-            <Button
-              type="text"
-              size="small"
-              aria-label={`下载${title}产物`}
-              href={api.download(projectId, path)}
-              target="_blank"
-              rel="noreferrer"
-              icon={<DownloadOutlined />}
-            />
-          </Tooltip>
-        )}
-      </div>
+      {file && (
+        <Tooltip title="下载文件">
+          <Button
+            type="text"
+            size="small"
+            aria-label={`下载${title}产物`}
+            href={api.download(projectId, path)}
+            target="_blank"
+            rel="noreferrer"
+            icon={<DownloadOutlined />}
+          />
+        </Tooltip>
+      )}
     </div>
   );
 }

@@ -10,6 +10,8 @@ test('paper sources remain available while temporary and implementation files st
     'refine-logs/EXPERIMENT_PLAN.md': 'experiment_plan',
     'refine-logs/EXPERIMENT_RESULTS.md': 'experiment_bridge',
     'results/overall_mae_table.md': 'experiment_bridge',
+    'calibration/inverse-result/recovered-config.json': 'experiment_bridge',
+    'calibration/inverse-result/calibration.pdf': 'experiment_bridge',
     'PAPER_PLAN.md': 'paper_plan',
     'figures/figure1.pdf': 'paper_figure',
     'paper/discussion.md': 'paper_write',
@@ -86,7 +88,10 @@ test('stage selector lists only deliverables without nesting physical folders or
   await expect(popup).not.toContainText('README.md');
   await expect(page.getByRole('button', { name: '论文编辑器' })).toHaveCount(0);
   await popup.locator('.directory-file').filter({ hasText: 'RESEARCH_REPORT.md' }).click();
+  await expect(page.getByText('这是用于浏览器测试的隔离报告。')).toBeVisible();
+  await page.getByRole('tab', { name: '文献图谱' }).click();
   await expect(page.getByRole('region', { name: '文献研究图谱', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: '产物', exact: true }).click();
   await page.locator('.artifact-directory .ant-select-selector').click();
   await popup.locator('.directory-file').filter({ hasText: 'main.pdf' }).click();
   await expect(page.locator('.pdf-preview')).toBeVisible();
@@ -95,7 +100,6 @@ test('stage selector lists only deliverables without nesting physical folders or
   await expect(page.locator('.monaco-editor')).toBeVisible();
   await expect(page.locator('.artifact-directory')).toContainText('main.tex');
 });
-
 
 test('drawing deliverables follow manuscript references and exclude check screenshots', () => {
   const files = [
@@ -106,7 +110,71 @@ test('drawing deliverables follow manuscript references and exclude check screen
     { path: 'figures/final/unused.png', paper_figure: false },
   ].map((file) => ({ ...file, size: 100, modified: 1 }));
   expect(stageArtifacts(files).map((file) => file.path)).toEqual([
-    'figures/final/fig1.pdf', 'figures/final/fig1.png',
+    'figures/final/fig1.pdf',
+    'figures/final/fig1.png',
   ]);
-  expect(stageArtifacts([{ path: 'paper/final_check/page-02.png', size: 100, modified: 1 }])).toEqual([]);
+  expect(
+    stageArtifacts([{ path: 'paper/final_check/page-02.png', size: 100, modified: 1 }]),
+  ).toEqual([]);
+});
+
+test('research gallery keeps experimental plots without manuscript citations and excludes references', async () => {
+  const { isResearchFigure } = await import('../src/features/workbench/artifactStages');
+  for (const path of [
+    'results/figures_v3/B1_corrected.png',
+    'results/figures_v2_final/B5_v2_windows.png',
+  ]) {
+    expect(isResearchFigure({ path, size: 100, modified: 1, paper_figure: false })).toBe(true);
+  }
+  for (const path of [
+    'figures/fig1/references/routing.png',
+    'paper/final_check/page.png',
+    'results/preflight/debug.png',
+  ]) {
+    expect(isResearchFigure({ path, size: 100, modified: 1, paper_figure: true })).toBe(false);
+  }
+});
+
+test('gallery displays uncited experiment results alongside manuscript figures', async ({
+  page,
+}) => {
+  await page.route('**/api/projects/*/files', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        files: [
+          {
+            path: 'results/figures_v3/B1_corrected.png',
+            size: 100,
+            modified: 1,
+            paper_figure: false,
+          },
+          {
+            path: 'results/figures_v2_final/B5_v2_windows.png',
+            size: 100,
+            modified: 1,
+            paper_figure: false,
+          },
+          { path: 'figures/fig1/Fig1.png', size: 100, modified: 1, paper_figure: true },
+          {
+            path: 'figures/fig1/references/routing.png',
+            size: 100,
+            modified: 1,
+            paper_figure: true,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/projects');
+  await page.locator('a.project-card').filter({ hasText: 'battery-study' }).click();
+  await page.getByRole('tab', { name: '图片', exact: true }).click();
+  const gallery = page.locator('.research-gallery');
+  await expect(gallery.locator('.gallery-count')).toHaveText('3 / 3');
+  await expect(gallery).toContainText('B1_corrected.png');
+  await expect(gallery).toContainText('B5_v2_windows.png');
+  await expect(gallery).not.toContainText('routing.png');
 });

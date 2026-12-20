@@ -22,7 +22,8 @@ export function useActivity(projectId: string, role: AgentRole | 'all' = 'all', 
     let disposed = false;
     let stream: EventSource | undefined;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let cursor = 0;
+    let historyCursor = 0;
+    const seen = new Set<number>();
     let polling = false;
     let initialized = false;
     let live = false;
@@ -48,18 +49,20 @@ export function useActivity(projectId: string, role: AgentRole | 'all' = 'all', 
     }
     function merge(incoming: ActivityEvent[]) {
       if (disposed || generation.current !== current) return;
-      cursor = Math.max(cursor, ...incoming.map((event) => event.id));
-      setEvents((previous) =>
-        [
-          ...new Map(
-            [...previous, ...incoming.filter((event) => eventMatches(event, role))].map((event) => [
-              event.id,
-              event,
-            ]),
-          ).values(),
-        ].sort((a, b) => a.id - b.id),
-      );
-      if (incoming.length) refresh();
+      const fresh = incoming.filter((event) => {
+        if (!eventMatches(event, role) || seen.has(event.id)) return false;
+        seen.add(event.id);
+        return true;
+      });
+      if (!fresh.length) return;
+      setEvents((previous) => {
+        if (!previous.length || fresh[0].id > previous[previous.length - 1].id)
+          return previous.concat(fresh);
+        return [...new Map([...previous, ...fresh].map((event) => [event.id, event])).values()]
+          .sort((left, right) => left.id - right.id);
+      });
+      if (fresh.some((event) => !['assistant_delta', 'assistant_reasoning_delta'].includes(event.kind)))
+        refresh();
     }
     async function poll() {
       if (polling || disposed) return;
@@ -69,7 +72,7 @@ export function useActivity(projectId: string, role: AgentRole | 'all' = 'all', 
         let more = true;
         while (more && !disposed) {
           const page = await api.activity(projectId, {
-            ...(initialized ? { after: cursor } : {}),
+            ...(initialized ? { after: historyCursor } : {}),
             ...(role === 'all' ? {} : { role }),
           });
           if (disposed) return;
@@ -78,6 +81,9 @@ export function useActivity(projectId: string, role: AgentRole | 'all' = 'all', 
             initialized = true;
             more = false;
           } else more = page.has_more && page.events.length > 0;
+          const before = historyCursor;
+          for (const event of page.events) historyCursor = Math.max(historyCursor, event.id);
+          if (historyCursor === before) more = false;
           merge(page.events);
         }
         setError('');
@@ -90,20 +96,24 @@ export function useActivity(projectId: string, role: AgentRole | 'all' = 'all', 
     async function connect() {
       await poll();
       if (disposed) return;
-      stream = new EventSource(`/api/projects/${projectId}/events?after=${cursor}`);
+      stream = new EventSource(`/api/projects/${projectId}/events?after=${historyCursor}`);
       stream.onopen = () => {
+        if (disposed) return;
         live = true;
         setConnection('connected');
       };
       stream.onerror = () => {
+        if (disposed) return;
         live = false;
         setConnection('reconnecting');
+        void poll();
       };
       stream.onmessage = (message) => {
         try {
           const event = JSON.parse(message.data) as ActivityEvent;
-          if (Number.isInteger(event.id) && event.project_id === projectId && event.data)
+          if (Number.isInteger(event.id) && event.project_id === projectId && event.data) {
             merge([event]);
+          }
         } catch {
           // Polling recovers an interrupted or malformed stream message.
         }

@@ -10,7 +10,7 @@
       "destination": "https://api.xora.top/api/:path*"
     },
     {
-      "source": "/((?!api(?:/|$)|assets(?:/|$)).*)",
+      "source": "/((?!api(?:/|$)|assets(?:/|$)|papers(?:/|$)).*)",
       "destination": "/index.html"
     }
   ],
@@ -25,6 +25,15 @@
         {
           "key": "Cloudflare-CDN-Cache-Control",
           "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/papers/:name.pdf",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "attachment"
         }
       ]
     }

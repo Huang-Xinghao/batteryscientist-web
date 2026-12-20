@@ -1,0 +1,112 @@
+.login-page {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 112px 24px 136px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.login-brand {
+  position: absolute;
+  inset: clamp(20px, 4vw, 40px) auto auto clamp(24px, 5vw, 64px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+.login-brand .brand-symbol {
+  font-size: 38px;
+}
+.login-curves {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  width: 100%;
+  height: min(27dvh, 280px);
+  pointer-events: none;
+  fill: none;
+  stroke: #98b7a8;
+}
+.login-curves path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 0.8;
+}
+.login-content {
+  width: min(100%, 360px);
+  min-width: 0;
+}
+.login-content h1 {
+  margin: 0 0 36px;
+  font-size: clamp(25px, 4vw, 30px);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  text-align: center;
+}
+.login-content .ant-form-item-label > label {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.login-content .ant-form-item-control-input-content > :is(.ant-input, .ant-input-affix-wrapper) {
+  height: 48px;
+  padding: 0 15px;
+  border: 1px solid #363937;
+  border-radius: 12px;
+  background: #191b1a;
+  font-size: 16px;
+  box-shadow: none;
+}
+.login-content .ant-input::placeholder {
+  color: #848985;
+  font-size: 14px;
+}
+.login-content input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: inset 0 0 0 60px #191b1a !important;
+  caret-color: var(--ink);
+}
+.login-content
+  .ant-form-item-control-input-content
+  > :is(.ant-input, .ant-input-affix-wrapper):focus-within {
+  border-color: #a4b6aa;
+  box-shadow: 0 0 0 3px #a4b6aa12;
+}
+.login-content .ant-form-item-has-error .ant-form-item-control-input-content > :first-child {
+  border-color: var(--danger);
+}
+.login-content .ant-alert {
+  margin-bottom: 16px;
+}
+.login-content .login-submit.ant-btn {
+  height: 48px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 12px;
+  background: #eff1ed;
+  color: #141615;
+  font-size: 15px;
+  font-weight: 600;
+  gap: 10px;
+  box-shadow: none;
+}
+.login-content .login-submit.ant-btn:not(:disabled):hover {
+  background: #dce5dd;
+  color: #141615;
+}
+@media (max-width: 520px) {
+  .login-curves {
+    height: 18dvh;
+  }
+}
+@media (max-height: 620px) {
+  .login-page {
+    padding-block: 90px 36px;
+  }
+  .login-curves {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { Alert } from 'antd';
 import Editor from './Editor';
 export type EditorProps = {
+  onReady?: (editor: import('monaco-editor').editor.IStandaloneCodeEditor) => void;
   value: string;
   path: string;
   onChange: (value: string) => void;

@@ -1,9 +1,8 @@
 /* Steps block: tool calls and progress notes folded between two messages. */
 .process-group {
   margin: 2px 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+  border-left: 2px solid var(--line);
+  background: transparent;
   overflow: hidden;
   animation: fx-pop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
   transition:
@@ -11,8 +10,7 @@
     box-shadow 0.3s;
 }
 .process-group.is-live {
-  border-color: rgba(143, 128, 255, 0.45);
-  box-shadow: 0 10px 30px -22px var(--glow);
+  border-color: var(--brand);
 }
 .process-group.has-error {
   border-color: rgba(255, 107, 122, 0.45);
@@ -44,8 +42,9 @@
   color: #a6cdb5;
   background: transparent;
 }
-.is-live .process-icon {
-  color: var(--muted);
+.is-live .process-icon,
+.execution-journey.is-live .journey-summary {
+  color: var(--brand);
 }
 .has-error .process-icon {
   color: var(--danger);
@@ -179,6 +178,15 @@
 }
 .process-step-title {
   flex: 0 0 auto;
+  max-width: 75%;
+  overflow-wrap: anywhere;
+}
+.process-step-duration {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 .process-step-hint {
   min-width: 0;
@@ -381,8 +389,7 @@
   transform: none;
 }
 .journey-content {
-  padding: 6px 0 0 12px;
-  border-left: 1px solid var(--line);
+  padding: 6px 0 0 4px;
 }
 .journey-content[hidden] {
   display: none;

@@ -170,6 +170,9 @@
   gap: 12px;
 }
 .conversation-panel .chat-deliverable {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
   min-width: 0;
   width: 100%;
   border: 1px solid var(--chat-line);
@@ -188,30 +191,11 @@
   border-color: var(--line);
   box-shadow: 0 3px 12px #3d3d3d08;
 }
-.conversation-panel .chat-deliverable-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  color: var(--muted);
-  padding: 10px 14px 0;
-}
-.conversation-panel .chat-deliverable-heading > span:last-child {
-  margin-left: auto;
-  font-size: 9px;
-  letter-spacing: 0.8px;
-  color: var(--muted);
-}
-.deliverable-dot {
-  width: 5px;
-  height: 5px;
-  background: var(--muted);
-  border-radius: 50%;
-}
 .conversation-panel .chat-artifact {
   border: 0;
   border-radius: 0;
-  padding: 12px 14px 14px;
+  padding: 12px;
+  flex: 1;
   gap: 12px;
   background: transparent;
   min-width: 0;
@@ -265,20 +249,7 @@
   color: var(--muted);
   flex: 0 0 auto;
 }
-.conversation-panel .chat-deliverable-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 3px 10px 3px 14px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.6;
-}
-.conversation-panel .chat-deliverable-footer .ant-btn {
+.conversation-panel .chat-deliverable .ant-btn {
   color: var(--muted);
   font-size: 12px;
   flex-shrink: 0;
@@ -318,7 +289,7 @@
 }
 .conversation-panel .composer-area {
   padding-top: 12px;
-  background: linear-gradient(rgba(0, 0, 0, 0), var(--surface) 12px);
+  background: var(--bg);
 }
 .conversation-panel .chat-composer {
   border: 1px solid var(--line);
@@ -340,11 +311,13 @@
 }
 .conversation-panel .composer-tools {
   margin-top: 14px;
+  flex-wrap: wrap;
 }
 .conversation-panel .composer-tools .ant-select-selector {
   border-radius: 12px;
 }
 .conversation-panel .composer-tools > .ant-btn-primary {
+  margin-left: auto;
   min-height: 32px;
   box-shadow: none;
 }

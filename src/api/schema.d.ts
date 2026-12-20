@@ -293,6 +293,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_model_connections_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_model_connections_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model-connections/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_model_connections_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inverse-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_api_inverse_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inverse-cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview */
+        get: operations["preview_api_inverse_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inverse-cases/{case_id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Case Project */
+        post: operations["create_case_project_api_inverse_cases__case_id__projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/data-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["get_overview_api_projects__project_id__data_overview_get"];
+        /** Save Selection */
+        put: operations["save_selection_api_projects__project_id__data_overview_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/data-sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sample */
+        get: operations["get_sample_api_projects__project_id__data_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -772,6 +893,20 @@ export interface components {
              */
             protocols: boolean;
         };
+        /** CaseProjectCreate */
+        CaseProjectCreate: {
+            /**
+             * Max Evaluations
+             * @default 12
+             */
+            max_evaluations?: number;
+        };
+        /** CaseProjectView */
+        CaseProjectView: {
+            project: components["schemas"]["ProjectView"];
+            /** Prompt */
+            prompt: string;
+        };
         /** ChannelView */
         ChannelView: {
             /** Channel Id */
@@ -840,6 +975,20 @@ export interface components {
             decision_options?: string[][] | null;
             /** Report Sha256 */
             report_sha256?: string | null;
+        };
+        /** CurvePoint */
+        CurvePoint: {
+            /** Time S */
+            time_s: number;
+            /** Voltage V */
+            voltage_v: number;
+            /** Current A */
+            current_a: number;
+        };
+        /** DatasetChoice */
+        DatasetChoice: {
+            /** Role */
+            role: string;
         };
         /** DeviceView */
         DeviceView: {
@@ -957,6 +1106,100 @@ export interface components {
             node?: string | null;
             /** Timestamp */
             timestamp?: string | null;
+        };
+        /** InverseCaseDetail */
+        InverseCaseDetail: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Parameter Label */
+            parameter_label: string;
+            /** Nominal Capacity Ah */
+            nominal_capacity_ah: number;
+            /**
+             * Source
+             * @constant
+             */
+            source: "synthetic";
+            /** Source Label */
+            source_label: string;
+            /** Description */
+            description: string;
+            /** Model */
+            model: string;
+            /** Parameter Set */
+            parameter_set: string;
+            /** Temperature K */
+            temperature_k: number;
+            /** Initial Soc */
+            initial_soc: number;
+            /** Steps */
+            steps: string[];
+            /** Parameters */
+            parameters: string[];
+            /** Protocol Label */
+            protocol_label: string;
+            /** Sample Count */
+            sample_count: number;
+            /** Duration S */
+            duration_s: number;
+            /** Voltage Min V */
+            voltage_min_v: number;
+            /** Voltage Max V */
+            voltage_max_v: number;
+            /** Pybamm Version */
+            pybamm_version: string;
+            /** Target Sha256 */
+            target_sha256: string;
+            /** Points */
+            points: components["schemas"]["CurvePoint"][];
+        };
+        /** InverseCaseView */
+        InverseCaseView: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Parameter Label */
+            parameter_label: string;
+            /** Nominal Capacity Ah */
+            nominal_capacity_ah: number;
+            /**
+             * Source
+             * @constant
+             */
+            source: "synthetic";
+            /** Source Label */
+            source_label: string;
+            /** Description */
+            description: string;
+            /** Model */
+            model: string;
+            /** Parameter Set */
+            parameter_set: string;
+            /** Temperature K */
+            temperature_k: number;
+            /** Initial Soc */
+            initial_soc: number;
+            /** Steps */
+            steps: string[];
+            /** Parameters */
+            parameters: string[];
+            /** Protocol Label */
+            protocol_label: string;
+            /** Sample Count */
+            sample_count: number;
+            /** Duration S */
+            duration_s: number;
+            /** Voltage Min V */
+            voltage_min_v: number;
+            /** Voltage Max V */
+            voltage_max_v: number;
+            /** Pybamm Version */
+            pybamm_version: string;
+            /** Target Sha256 */
+            target_sha256: string;
         };
         /** LibraryCategoryView */
         LibraryCategoryView: {
@@ -1188,6 +1431,40 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** ProfileInput */
+        ProfileInput: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Protocol */
+            protocol: string;
+            /** Base Url */
+            base_url: string;
+            /** Model */
+            model: string;
+            /** Api Key */
+            api_key?: string | null;
+            /**
+             * Api Key Env
+             * @default
+             */
+            api_key_env?: string;
+            /**
+             * Timeout
+             * @default 120
+             */
+            timeout?: number;
+            /**
+             * Stream
+             * @default true
+             */
+            stream?: boolean;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** User Agent */
+            user_agent?: string | null;
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -1460,12 +1737,48 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SaveSelection */
+        SaveSelection: {
+            /** Sha256 */
+            sha256: string;
+            choices: components["schemas"]["Selection"];
+        };
+        /** Selection */
+        Selection: {
+            /**
+             * Version
+             * @default 1
+             */
+            version?: number;
+            /** Datasets */
+            datasets?: {
+                [key: string]: components["schemas"]["DatasetChoice"];
+            };
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+        };
         /** SessionView */
         SessionView: {
             /** Enabled */
             enabled: boolean;
             /** Authenticated */
             authenticated: boolean;
+        };
+        /** SettingsInput */
+        SettingsInput: {
+            /** Revision */
+            revision: string;
+            /** Default */
+            default: string;
+            /** Roles */
+            roles?: {
+                [key: string]: string;
+            };
+            /** Profiles */
+            profiles: components["schemas"]["ProfileInput"][];
         };
         /** SnapshotView */
         SnapshotView: {
@@ -1563,6 +1876,18 @@ export interface components {
         StopAccepted: {
             /** Status */
             status: string;
+        };
+        /** TestInput */
+        TestInput: {
+            /** Revision */
+            revision: string;
+            /** Profile Id */
+            profile_id: string;
+            /**
+             * Kind
+             * @default text
+             */
+            kind?: string;
         };
         /** UserMessageView */
         UserMessageView: {
@@ -2082,6 +2407,278 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotView"];
+                };
+            };
+        };
+    };
+    get_settings_api_model_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    save_settings_api_model_connections_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_model_connections_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_inverse_cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InverseCaseView"][];
+                };
+            };
+        };
+    };
+    preview_api_inverse_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InverseCaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_case_project_api_inverse_cases__case_id__projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseProjectView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_projects__project_id__data_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_selection_api_projects__project_id__data_overview_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sample_api_projects__project_id__data_sample_get: {
+        parameters: {
+            query: {
+                dataset: string;
+                cell: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

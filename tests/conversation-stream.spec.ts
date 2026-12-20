@@ -63,6 +63,37 @@ async function openWithActivity(
     .click();
 }
 
+test('stream gap is filled from history without duplicating the later reply', async ({ page }) => {
+  await page.addInitScript(() => {
+    class StreamMock {
+      onopen?: () => void;
+      onmessage?: (event: MessageEvent) => void;
+      onerror?: () => void;
+      constructor(url: string) {
+        const project = new URL(url, location.href).pathname.split('/')[3];
+        window.addEventListener('simulate-gap', () => {
+          this.onmessage?.(new MessageEvent('message', { data: JSON.stringify({
+            id: 502, project_id: project, kind: 'assistant_output', run_id: 'stream-run',
+            created_at: new Date().toISOString(),
+            data: { role: 'idea_generator', phase: 'literature', iteration: 1, content: '后到的结论' },
+          }) }));
+          this.onerror?.();
+        });
+        setTimeout(() => this.onopen?.(), 0);
+      }
+      close() {}
+    }
+    Object.defineProperty(window, 'EventSource', { value: StreamMock });
+  });
+  const history: Step[] = [['assistant_output', { content: '最早的结论' }]];
+  await openWithActivity(page, history);
+  await expect(page.getByText('最早的结论', { exact: true }).first()).toBeVisible();
+  history.push(['assistant_output', { content: '补回的结论' }], ['assistant_output', { content: '后到的结论' }]);
+  await page.evaluate(() => window.dispatchEvent(new Event('simulate-gap')));
+  await expect(page.getByText('补回的结论', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('后到的结论', { exact: true })).toHaveCount(1);
+});
+
 const tools: Step[] = [
   ['tool_start', { tool: 'search_wiki', call_id: 'a', arguments: '{"query":"cross-cell"}' }],
   ['tool_end', { tool: 'search_wiki', call_id: 'a', output: '找到 12 条' }],
@@ -198,6 +229,7 @@ test('finished tool calls fold into one steps block that opens step by step', as
   await expect(process).toContainText('检索范式库');
   await expect(page.getByText('论文摘要')).toBeHidden();
   await process.getByRole('button', { name: /已完成 2 步/ }).click();
+  await expect(process.locator('.process-step-duration')).toHaveText(['4 秒', '4 秒']);
   await process.getByRole('button', { name: /^阅读范式库条目/ }).click();
   await expect(page.getByText('论文摘要')).toBeVisible();
   await expect(page.getByText('调研完成。')).toBeVisible();

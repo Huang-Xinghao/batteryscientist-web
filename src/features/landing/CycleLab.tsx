@@ -38,9 +38,10 @@ const curves = Array.from({ length: CYCLES }, (_, i) => ({
 
 const SOH_W = 420;
 const SOH_H = 70;
+const SOH_DROP = 1 - retention(CYCLES * CYCLE_STEP * 1.25);
 function sohPoint(cycle: number) {
   const x = 8 + (cycle / (CYCLES * CYCLE_STEP * 1.25)) * (SOH_W - 16);
-  const y = 8 + ((1 - retention(cycle)) / 0.32) * (SOH_H - 16);
+  const y = 8 + ((1 - retention(cycle)) / SOH_DROP) * (SOH_H - 16);
   return [x, y] as const;
 }
 const forecast = Array.from({ length: 31 }, (_, i) => {
@@ -65,7 +66,7 @@ export function CycleLab() {
   const current = curves[shown - 1];
   const soh = retention(current.cycle) * 100;
   return (
-    <figure className="cycle-lab spotlight tilt" aria-label="电池循环测试示意动画">
+    <figure className="cycle-lab" aria-label="电池循环测试示意动画">
       <header className="cycle-lab-head">
         <span className="cycle-lab-led" />
         <strong>循环老化测试</strong>
@@ -141,13 +142,13 @@ export function CycleLab() {
           className="cycle-lab-eol"
           x1={8}
           x2={SOH_W - 8}
-          y1={8 + (0.2 / 0.32) * (SOH_H - 16)}
-          y2={8 + (0.2 / 0.32) * (SOH_H - 16)}
+          y1={8 + (0.2 / SOH_DROP) * (SOH_H - 16)}
+          y2={8 + (0.2 / SOH_DROP) * (SOH_H - 16)}
         />
         <text
           className="cycle-lab-axis"
           x={SOH_W - 8}
-          y={8 + (0.2 / 0.32) * (SOH_H - 16) - 4}
+          y={8 + (0.2 / SOH_DROP) * (SOH_H - 16) - 4}
           textAnchor="end"
         >
           寿命终点 80%

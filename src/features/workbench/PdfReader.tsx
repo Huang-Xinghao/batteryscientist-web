@@ -126,12 +126,18 @@ export default function PdfReader({
   modified = 0,
   onSource,
   heading,
+  previewUrl,
+  point,
+  onLocate,
 }: {
   projectId: string;
   path: string;
   modified?: number;
   onSource?: () => void;
   heading?: ReactNode;
+  previewUrl?: string;
+  point?: {page:number; x:number; y:number};
+  onLocate?: (point: {page:number; x:number; y:number}) => void;
 }) {
   const [document, setDocument] = useState<PDFDocumentProxy>();
   const [error, setError] = useState('');
@@ -142,7 +148,7 @@ export default function PdfReader({
   const [pageWidth, setPageWidth] = useState(595);
   const root = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const url = `${api.download(projectId, path)}&v=${modified}`;
+  const url = previewUrl || `${api.download(projectId, path)}&v=${modified}`;
   useEffect(() => {
     let disposed = false;
     setDocument(undefined);
@@ -173,6 +179,21 @@ export default function PdfReader({
     return () => observer.disconnect();
   }, []);
   const scale = zoom === 'fit' ? Math.min(1.6, Math.max(0.2, (width - 40) / pageWidth)) : zoom;
+  useEffect(() => {
+    if (!point || !document) return;
+    const container = scroll.current;
+    const target = container?.querySelector<HTMLElement>(`[data-page="${point.page}"]`);
+    if (!container || !target) return;
+    const bounds = target.getBoundingClientRect();
+    const view = container.getBoundingClientRect();
+    container.scrollBy({top:bounds.top - view.top + point.y * scale - view.height/2, left:bounds.left - view.left + point.x * scale - view.width/2});
+    const marker = target.ownerDocument.createElement('span');
+    marker.className = 'paper-sync-marker';
+    marker.style.top = `${point.y * scale}px`;
+    marker.style.left = `${point.x * scale}px`;
+    target.append(marker);
+    return () => marker.remove();
+  }, [point, document, scale]);
   function go(number: number) {
     const next = Math.max(1, Math.min(document?.numPages || 1, number));
     setCurrent(next);
@@ -210,7 +231,7 @@ export default function PdfReader({
               type="text"
               aria-label="下载 PDF"
               icon={<DownloadOutlined />}
-              href={api.download(projectId, path)}
+              href={previewUrl || api.download(projectId, path)}
               download
             />
           </Tooltip>
@@ -292,6 +313,12 @@ export default function PdfReader({
       <div
         ref={scroll}
         className="paper-pdf-scroll"
+        onDoubleClick={event => {
+          const target = (event.target as HTMLElement).closest<HTMLElement>('[data-page]');
+          if (!target || !onLocate) return;
+          const bounds = target.getBoundingClientRect();
+          onLocate({page:Number(target.dataset.page),x:(event.clientX-bounds.left)/scale,y:(event.clientY-bounds.top)/scale});
+        }}
         tabIndex={0}
         aria-label="PDF 文档页面"
         onScroll={() => {

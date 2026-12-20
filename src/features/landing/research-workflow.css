@@ -1,0 +1,726 @@
+/* Adapted from StoraGent (MIT); see STORAGENT-LICENSE.txt. */
+.research-workflow .hero-art .art-paper {
+  fill: #e4e6e5;
+} /* light sheet, a step below Fog so it does not glare on the dark page; plinth tops and panels stay lighter */
+.research-workflow .hero-art #art-dots circle {
+  fill: rgba(0, 0, 0, 0.16);
+}
+.research-workflow .hero-art #art-vig stop:last-child {
+  stop-opacity: 0.14;
+}
+.research-workflow .hero-art .shadow {
+  fill: rgba(0, 0, 0, 0.18);
+  filter: url(#art-soft);
+}
+.research-workflow .hero-art .pl-t {
+  fill: #f7f7f7;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition:
+    fill var(--t-color) var(--ease),
+    stroke var(--t-color) var(--ease);
+}
+.research-workflow .hero-art .pl-l {
+  fill: #dcdcdc;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .pl-r {
+  fill: #c9cdcb;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .panel {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.7);
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .axis {
+  fill: none;
+  stroke: #696969;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .sig {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.research-workflow .hero-art .ea {
+  fill: none;
+  stroke: #696969;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.research-workflow .hero-art .ann {
+  font: 600 24px var(--f-text);
+  fill: #000000;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .ann.sm {
+  font-size: 18px;
+}
+.research-workflow .hero-art .pes {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .pes0 {
+  fill: #96db96;
+}
+.research-workflow .hero-art .pes1 {
+  fill: rgba(150, 219, 150, 0.55);
+}
+.research-workflow .hero-art .pes2 {
+  fill: #e1fbdb;
+}
+.research-workflow .hero-art .pes3 {
+  fill: rgba(225, 251, 219, 0.45);
+}
+.research-workflow .hero-art .pes4 {
+  fill: #ffffff;
+}
+.research-workflow .hero-art .mep {
+  fill: none;
+  stroke: #06ad70;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.research-workflow .hero-art .ts {
+  fill: #06ad70;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .ts-ring {
+  fill: none;
+  stroke: #06ad70;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .well-pt {
+  fill: #000000;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .hub-ring {
+  fill: none;
+  stroke: #dcdcdc;
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+}
+.research-workflow .hero-art .hub-node {
+  fill: #ffffff;
+  stroke: #696969;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .orb {
+  fill: none;
+  stroke: #c9cdcb;
+  stroke-width: 3;
+}
+.research-workflow .hero-art .orb-run {
+  fill: none;
+  stroke: #696969;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 16;
+}
+.research-workflow .hero-art .arw {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .chip rect {
+  fill: #f7f7f7;
+  stroke: #696969;
+  stroke-width: 1.5;
+}
+.research-workflow .hero-art .chip text {
+  font: 500 24px var(--f-mono);
+  fill: #000000;
+}
+.research-workflow .hero-art .chev {
+  fill: none;
+  stroke: #06ad70;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .pkt {
+  fill: #06ad70;
+}
+.research-workflow .hero-art .ball {
+  fill: #06ad70;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .ball-halo {
+  fill: #06ad70;
+  opacity: 0.22;
+}
+.research-workflow .hero-art .prof-dot {
+  fill: #06ad70;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .pkt-halo {
+  opacity: 0.22;
+}
+.research-workflow .hero-art .lbl {
+  font: 600 40px var(--f-display);
+  fill: #000000;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #e4e6e5;
+  stroke-width: 12px;
+  stroke-linejoin: round;
+  transition: fill var(--t-color) var(--ease);
+}
+.research-workflow .hero-art .sub {
+  font: 500 26px var(--f-mono);
+  letter-spacing: 0.04em;
+  fill: #696969;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #e4e6e5;
+  stroke-width: 10px;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .art-kick {
+  font: 600 18px var(--f-mono);
+  letter-spacing: 0.24em;
+  fill: #3f553a;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .art-wm {
+  font: 600 96px var(--f-display);
+  letter-spacing: -0.015em;
+  fill: #000000;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .art-sub2 {
+  font: 400 30px var(--f-text);
+  fill: #696969;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .art-tag {
+  font: 600 18px var(--f-mono);
+  letter-spacing: 0.24em;
+  fill: #3f553a;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .drop {
+  fill: none;
+  stroke: #696969;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.research-workflow .hero-art .pes5 {
+  fill: #ffffff;
+}
+.research-workflow .hero-art .ptl {
+  font: 600 24px var(--f-mono);
+  fill: #696969;
+}
+.research-workflow .hero-art .paper {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.7);
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .txt {
+  fill: none;
+  stroke: #dcdcdc;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.research-workflow .hero-art .txt-b {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.research-workflow .hero-art .fig {
+  fill: #e1fbdb;
+  stroke: #3f553a;
+  stroke-width: 1.5;
+}
+.research-workflow .hero-art .cite {
+  font: 600 22px var(--f-mono);
+  fill: #3f553a;
+}
+.research-workflow .hero-art .kg-e {
+  fill: none;
+  stroke: #696969;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .kg-hot {
+  stroke: #06ad70;
+  stroke-width: 4;
+}
+.research-workflow .hero-art .kg-n {
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-workflow .hero-art .kg-n.hot {
+  fill: #06ad70;
+}
+.research-workflow .hero-art .hyp {
+  font: 600 28px var(--f-text);
+  fill: #000000;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .dev {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .frame {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.research-workflow .hero-art .tip {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.research-workflow .hero-art .well {
+  fill: #ffffff;
+  stroke: #696969;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-workflow .hero-art .limb {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.78);
+  stroke-width: 22;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .limb-in {
+  fill: none;
+  stroke: #f1f1f1;
+  stroke-width: 16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .joint {
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .grip {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.research-workflow .hero-art .vial {
+  fill: #e1fbdb;
+  stroke: #3f553a;
+  stroke-width: 2;
+}
+.research-workflow .hero-art .arm {
+  transform-origin: -138px -44px;
+}
+.research-workflow .hero-art .dot {
+  fill: #000000;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-workflow .hero-art .prov {
+  font: 500 22px var(--f-mono);
+  fill: #000000;
+}
+.research-workflow .hero-art .chk {
+  stroke: #06ad70;
+  stroke-width: 3.5;
+}
+.research-workflow .hero-art .bond {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .atom {
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .atom.hot {
+  fill: #06ad70;
+}
+.research-workflow .hero-art .flow {
+  fill: none;
+  stroke: #000000;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .layer {
+  fill: #f1f1f1;
+  stroke: rgba(0, 0, 0, 0.7);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.research-workflow .hero-art .node {
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-workflow .hero-art .out {
+  fill: #e1fbdb;
+  stroke: #3f553a;
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .yhat {
+  font: 600 26px var(--f-text);
+  fill: #3f553a;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .val {
+  fill: none;
+  stroke: #06ad70;
+  stroke-width: 3;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+}
+
+.research-workflow .hero-art .glass-v {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.7);
+  stroke-width: 2;
+}
+.research-workflow .hero-art .rd-line {
+  fill: none;
+  stroke: #c9cdcb;
+  stroke-width: 3;
+}
+.research-workflow .hero-art .rd {
+  fill: #f7f7f7;
+  stroke: #696969;
+  stroke-width: 2.5;
+}
+.research-workflow .hero-art .rd.done {
+  fill: #696969;
+}
+.research-workflow .hero-art .rd.cur {
+  fill: #06ad70;
+  stroke: #06ad70;
+}
+.research-workflow .hero-art .rd-t {
+  font: 500 24px var(--f-mono);
+  fill: #696969;
+  text-anchor: middle;
+}
+.research-workflow .hero-art .rd-t.cur {
+  fill: #000000;
+  font-weight: 700;
+}
+.research-workflow .hero-art .ts,
+.research-workflow .hero-art .ts-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-workflow .hero-art .carriage {
+  transform-box: view-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  .research-workflow .hero-art .pkt {
+    display: none;
+  }
+}
+@media (min-width: 1069px) and (max-width: 1279px) {
+  /* narrow two-column: the sheet scales to ~0.36, so the small print goes */
+  .research-workflow .hero-art .sub,
+  .research-workflow .hero-art .chip {
+    display: none;
+  }
+  .research-workflow .hero-art .lbl {
+    font-size: 46px;
+  }
+}
+@media (max-width: 734px) {
+  /* the sheet scales to ~0.2: keep station titles and the centre, drop the small print */
+  .research-workflow .hero-art .lbl {
+    font-size: 60px;
+    stroke-width: 16px;
+  }
+  .research-workflow .hero-art .sub,
+  .research-workflow .hero-art .chip,
+  .research-workflow .hero-art .ann,
+  .research-workflow .hero-art .ptl,
+  .research-workflow .hero-art .rounds,
+  .research-workflow .hero-art .art-tag {
+    display: none;
+  }
+  .research-workflow .hero-art .art-sub2 {
+    font-size: 44px;
+  }
+}
+
+/* The original figure remains ink on pale dot paper, including the scientific detail. */
+.research-workflow {
+  --f-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --f-text: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --f-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --t-color: 240ms;
+  --ease: cubic-bezier(0.4, 0, 0.6, 1);
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 36px 0 0;
+}
+.research-workflow figcaption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #b3bec5;
+  font: 600 10px/20px var(--f-mono);
+  letter-spacing: 0.22em;
+}
+.research-workflow figcaption span {
+  color: #607b77;
+  margin: 0 8px;
+}
+.workflow-camera {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  box-shadow: 0 32px 64px -32px #0009;
+  background: #e4e6e5;
+}
+.research-workflow .hero-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--f-text);
+}
+.research-workflow .hero-art .art-wm {
+  font-size: 76px;
+  letter-spacing: -0.04em;
+}
+.workflow-scan {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.workflow-scan::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, #06ad701a, transparent);
+  transform: translateX(-110%);
+}
+.workflow-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 37px;
+  padding: 10px 4px 0;
+}
+.workflow-controls > span {
+  font: 7px/1.6 var(--f-mono);
+  letter-spacing: 1px;
+  color: #79918f;
+}
+.workflow-controls > div {
+  display: flex;
+  gap: 8px;
+}
+.workflow-controls button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #ffffff28;
+  border-radius: 50%;
+  background: #ffffff05;
+  color: #b7c6c4;
+  cursor: pointer;
+  font-size: 10px;
+}
+.workflow-controls button:hover {
+  background: #ffffff16;
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .research-workflow[data-motion='playing'] .orb-run {
+    animation: workflow-run 1.6s linear infinite;
+  }
+  .research-workflow .st.on .pl-t {
+    fill: #e1fbdb;
+    stroke: #06ad70;
+  }
+  .research-workflow .st.on .lbl {
+    fill: #3f553a;
+  }
+  .research-workflow[data-motion='playing'] .workflow-scan::before {
+    animation: workflow-scan 9s ease-in-out 2.4s infinite;
+  }
+  .research-workflow {
+    animation: workflow-entrance 1s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+}
+@keyframes workflow-run {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@keyframes workflow-scan {
+  0%,
+  15% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateX(580%);
+    opacity: 0;
+  }
+}
+@keyframes workflow-entrance {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(30px) rotateX(3deg) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 734px) {
+  .research-workflow {
+    padding-top: 29px;
+  }
+  .research-workflow figcaption {
+    font-size: 8px;
+    letter-spacing: 0.18em;
+  }
+  .workflow-camera {
+    border-radius: 18px;
+  }
+  .workflow-controls > span {
+    font-size: 5px;
+    letter-spacing: 0.3px;
+  }
+  .research-workflow .hero-art .art-wm {
+    font-size: 78px;
+  }
+  .research-workflow .hero-art .art-sub2 {
+    font-size: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workflow-scan {
+    display: none;
+  }
+}
+
+/* Reference figure chrome: padded plate, hairline perimeter and drawn corners. */
+.research-workflow {
+  padding: 36px 16px 13px;
+  isolation: isolate;
+}
+.research-workflow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid #a4b5bf38;
+  border-radius: 28px;
+  background: #ffffff04;
+}
+.research-workflow figcaption {
+  top: 8px;
+}
+.figure-corners {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.figure-corners svg {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: #dce9eea8;
+  stroke-width: 1.5;
+  overflow: visible;
+}
+.figure-corners svg path {
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+}
+.figure-corners .tl {
+  top: 0;
+  left: 0;
+}
+.figure-corners .tr {
+  top: 0;
+  right: 0;
+  transform: rotate(90deg);
+}
+.figure-corners .br {
+  bottom: 0;
+  right: 0;
+  transform: rotate(180deg);
+}
+.figure-corners .bl {
+  bottom: 0;
+  left: 0;
+  transform: rotate(270deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .figure-corners path {
+    animation: figure-frame-draw 0.65s ease-out 0.5s both;
+  }
+}
+@keyframes figure-frame-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 520px) {
+  .research-workflow {
+    padding: 31px 10px 10px;
+  }
+  .research-workflow::before {
+    border-radius: 20px;
+  }
+  .research-workflow figcaption {
+    font-size: 7px;
+  }
+}

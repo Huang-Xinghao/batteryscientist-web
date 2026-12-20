@@ -1,0 +1,11 @@
+.brand-symbol {
+  display: inline-block;
+  color: #edf1ec;
+  font:
+    bold italic 32px/1 Georgia,
+    serif;
+  letter-spacing: -2px;
+}
+.brand-symbol > span {
+  color: var(--landing-green, #a9c995);
+}

@@ -259,11 +259,6 @@
 .auth-screen {
   background: radial-gradient(ellipse at 50% 25%, var(--surface) 0%, var(--surface-2) 70%);
 }
-.auth-card {
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 20px 70px #18181b08;
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -285,11 +280,6 @@
   border-radius: 7px;
   font-size: 14px;
   vertical-align: middle;
-}
-.stat-icon.stat-1 {
-  background: var(--brand);
-  color: var(--on-brand);
-  border-color: var(--brand);
 }
 .overview-item:hover .stat-icon {
   transform: translateY(-2px);

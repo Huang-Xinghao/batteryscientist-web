@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Spin } from 'antd';
+import { Alert, Button, Form, Input, Spin } from 'antd';
 import { request, type Session } from '../../api/client';
-import { ParticleField } from '../../components/fx/ParticleField';
-import { ReloadOutlined, DisconnectOutlined } from '@ant-design/icons';
+import { BrandSymbol } from '../../components/BrandSymbol';
+import { ArrowRightOutlined, ReloadOutlined, DisconnectOutlined } from '@ant-design/icons';
 import './auth-connection.css';
+import './login.css';
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const client = useQueryClient();
@@ -69,32 +70,53 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   if (!session.data?.authenticated)
     return (
-      <div className="auth-screen">
-        <ParticleField density={1.2} />
-        <Card title="BatteryScientist · 科研工作台" className="auth-card spotlight">
-          <p>登录你的研究空间</p>
-          <Form layout="vertical" onFinish={(values) => login.mutate(values)}>
+      <main className="login-page">
+        <div className="login-brand">
+          <BrandSymbol /> BatteryScientist
+        </div>
+        <svg
+          className="login-curves"
+          viewBox="0 0 1200 250"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {Array.from({ length: 32 }, (_, index) => (
+            <path
+              key={index}
+              d={`M -10 ${32 + index * 6} C 200 ${40 + index * 9} 300 ${230 - index * 3} 570 ${204 + index * 2} S 950 ${index * 10} 1210 ${90 - index * 2}`}
+              opacity={0.36 - index * 0.009}
+            />
+          ))}
+        </svg>
+        <section className="login-content" aria-labelledby="login-title">
+          <h1 id="login-title">登录你的研究空间</h1>
+          <Form layout="vertical" requiredMark={false} onFinish={(values) => login.mutate(values)}>
             <Form.Item
               name="username"
               label="用户名"
               rules={[{ required: true, message: '请输入用户名' }]}
             >
-              <Input autoComplete="username" maxLength={128} />
+              <Input autoComplete="username" placeholder="请输入用户名" maxLength={128} />
             </Form.Item>
             <Form.Item
               name="password"
               label="密码"
               rules={[{ required: true, message: '请输入密码' }]}
             >
-              <Input.Password autoComplete="current-password" maxLength={1024} />
+              <Input.Password
+                autoComplete="current-password"
+                placeholder="请输入密码"
+                maxLength={1024}
+              />
             </Form.Item>
             {login.isError && <Alert type="error" message={login.error.message} />}
-            <Button type="primary" htmlType="submit" loading={login.isPending} block>
-              登录
+            <Button className="login-submit" htmlType="submit" loading={login.isPending} block>
+              <span>登录</span>
+              {!login.isPending && <ArrowRightOutlined aria-hidden="true" />}
             </Button>
           </Form>
-        </Card>
-      </div>
+        </section>
+      </main>
     );
   return <>{children}</>;
 }

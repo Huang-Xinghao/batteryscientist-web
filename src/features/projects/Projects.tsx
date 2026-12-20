@@ -1,6 +1,19 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ResearchInput } from '../../components/ResearchInput';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Empty, Form, Input, Modal, Segmented, Skeleton, Tooltip } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  Segmented,
+  Select,
+  Skeleton,
+  Tooltip,
+} from 'antd';
 import {
   ArrowRightOutlined,
   AppstoreOutlined,
@@ -15,29 +28,18 @@ import {
   SearchOutlined,
   ThunderboltFilled,
 } from '@ant-design/icons';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { active, api } from '../../api/client';
 import { Status } from '../../components/Status';
 import { ModeSwitch } from '../../components/ModeSwitch';
 import { formatDate } from '../../lib/date';
 import { CountUp } from '../../components/fx/CountUp';
-import { ParticleField } from '../../components/fx/ParticleField';
+import { BrandSymbol } from '../../components/BrandSymbol';
 import { burstFrom } from '../../components/fx/burst';
 import './projects.css';
+import { projectUpdatedAt, sortProjects } from './projectOrder';
 
-const STAGES = [
-  'literature',
-  'data_search',
-  'ideas',
-  'refine',
-  'experiment_plan',
-  'experiment_bridge',
-  'paper_plan',
-  'paper_figure',
-  'paper_write',
-  'paper_compile',
-  'improvement',
-];
+import { projectProgress } from '../workbench/stageStatus';
 
 /** A short project name from the first line of a research question. */
 function nameFromGoal(goal: string) {
@@ -51,13 +53,19 @@ export function Projects() {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    if (location.hash === '#question') document.getElementById('question')?.focus();
+  }, [location]);
   const projects = useQuery({
     queryKey: ['projects'],
     queryFn: api.projects,
+    refetchOnMount: 'always',
     refetchInterval: 7000,
   });
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('全部项目');
+  const [order, setOrder] = useState('updated');
   const [open, setOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [form] = Form.useForm<{ name: string; path?: string }>();
@@ -65,7 +73,6 @@ export function Projects() {
   const [mode, setMode] = useState<'expert' | 'auto'>('expert');
   const startButton = useRef<HTMLButtonElement>(null);
   const health = useQuery({ queryKey: ['health'], queryFn: api.health, staleTime: 60000 });
-  const labels = Object.fromEntries((health.data?.nodes || []).map((n) => [n.id, n.label]));
   const start = useMutation({
     mutationFn: async (question: string) => {
       const project = await api.create({ name: nameFromGoal(question) });
@@ -105,17 +112,22 @@ export function Projects() {
   const all = useMemo(() => projects.data || [], [projects.data]);
   const filtered = useMemo(
     () =>
-      all.filter(
-        (p) =>
-          `${p.name} ${p.state.project_goal || ''}`.toLowerCase().includes(search.toLowerCase()) &&
-          (filter === '全部项目' ||
-            (filter === '运行中'
-              ? active(p.status)
-              : filter === '待审阅'
-                ? p.status === 'awaiting_user'
-                : p.status === 'completed')),
+      sortProjects(
+        all.filter(
+          (p) =>
+            `${p.name} ${p.state.project_goal || ''}`
+              .toLowerCase()
+              .includes(search.toLowerCase()) &&
+            (filter === '全部项目' ||
+              (filter === '运行中'
+                ? active(p.status)
+                : filter === '待审阅'
+                  ? ['awaiting_user', 'awaiting_answer'].includes(p.status)
+                  : p.status === 'completed')),
+        ),
+        order,
       ),
-    [all, filter, search],
+    [all, filter, search, order],
   );
   const statIcons = [
     <AppstoreOutlined />,
@@ -131,47 +143,51 @@ export function Projects() {
   return (
     <div className="page projects-page">
       <section className="research-hero" aria-labelledby="research-hero-title">
-        <ParticleField />
         <div className="research-hero-body">
-          <h1 id="research-hero-title" className="gradient-text">
+          <h1 id="research-hero-title">
+            <BrandSymbol />
             想研究什么？
           </h1>
           <p>
-            写下研究问题，主控 Agent 会先确认范围，再从文献研究开始推进。问题不清楚时它会先追问你。
+            写下研究问题或具体任务，例如用仿真曲线反推电池参数。主控 Agent
+            会按任务范围安排工作，必要时先向你确认。
           </p>
-          <Input.TextArea
-            aria-label="研究问题"
-            className="research-hero-input"
-            placeholder="例如：用早期循环数据预测磷酸铁锂电池的剩余寿命，并验证跨电芯泛化"
-            value={goal}
-            onChange={(event) => setGoal(event.target.value)}
-            autoSize={{ minRows: 2, maxRows: 6 }}
-            maxLength={20000}
-            disabled={start.isPending}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                startResearch();
-              }
-            }}
-          />
-          <div className="research-hero-actions">
-            <ModeSwitch value={mode} onChange={setMode} />
-            <span className="research-hero-hint">
-              {mode === 'expert'
-                ? '每个阶段完成后停下来，等你确认再继续'
-                : '主控自己验收并推进，只在需要你决定时提问'}
-            </span>
-            <Button
-              ref={startButton}
-              type="primary"
-              size="large"
-              icon={<ThunderboltFilled />}
-              loading={start.isPending}
-              onClick={startResearch}
-            >
-              开始研究
-            </Button>
+          <div className="question-box">
+            <ResearchInput
+              id="question"
+              aria-label="研究问题"
+              className="research-hero-input"
+              placeholder="输入研究问题，@ 选择数据集，/ 选择科研指令"
+              value={goal}
+              onValue={setGoal}
+              autoSize={{ minRows: 2, maxRows: 6 }}
+              maxLength={20000}
+              disabled={start.isPending}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault();
+                  startResearch();
+                }
+              }}
+            />
+            <div className="research-hero-actions">
+              <ModeSwitch value={mode} onChange={setMode} />
+              <span className="research-hero-hint">
+                {mode === 'expert'
+                  ? '每个阶段完成后停下来，等你确认再继续'
+                  : '主控自己验收并推进，只在需要你决定时提问'}
+              </span>
+              <Button
+                ref={startButton}
+                type="primary"
+                size="large"
+                icon={<ThunderboltFilled />}
+                loading={start.isPending}
+                onClick={startResearch}
+              >
+                开始研究
+              </Button>
+            </div>
           </div>
         </div>
       </section>
@@ -181,7 +197,7 @@ export function Projects() {
           ['正在运行', all.filter((p) => active(p.status)).length, '研究引擎执行中'],
           [
             '等待审阅',
-            all.filter((p) => p.status === 'awaiting_user').length,
+            all.filter((p) => ['awaiting_user', 'awaiting_answer'].includes(p.status)).length,
             '你的判断，让研究更进一步',
           ],
           ['已完成', all.filter((p) => p.status === 'completed').length, '阶段任务已完成'],
@@ -207,6 +223,15 @@ export function Projects() {
           onChange={(value) => setFilter(value)}
         />
         <div className="search-actions">
+          <Select
+            aria-label="项目排序"
+            value={order}
+            onChange={setOrder}
+            options={[
+              { value: 'attention', label: '待处理优先' },
+              { value: 'updated', label: '最近更新' },
+            ]}
+          />
           <Input
             allowClear
             prefix={<SearchOutlined />}
@@ -255,13 +280,14 @@ export function Projects() {
       ) : (
         <div className="project-grid">
           {filtered.map((p, index) => {
-            const history = new Set(p.state.history?.map((h) => h.node));
-            const done = STAGES.filter((n) => history.has(n)).length;
-            const current = p.state.current_node || '';
+            const { nodes, statuses, title, done, current, metrics } = projectProgress(
+              p,
+              health.data?.nodes || [],
+            );
             return (
               <Link
                 to={`/projects/${p.id}`}
-                className="project-card spotlight tilt"
+                className="project-card"
                 key={p.id}
                 style={{ animationDelay: `${index * 0.06}s` }}
               >
@@ -277,32 +303,30 @@ export function Projects() {
                 </p>
                 <div className="project-phase">
                   <span>
-                    {current ? `当前阶段：${labels[current] || current}` : '等待配置研究目标'}
+                    {nodes.length
+                      ? `${title} · ${current?.label || '已完成'}`
+                      : p.state.project_goal
+                        ? '主控 Agent'
+                        : '等待研究指令'}
                   </span>
-                  <span>{done}/11</span>
+                  {nodes.length > 1 && (
+                    <span>
+                      {done}/{nodes.length}
+                    </span>
+                  )}
                 </div>
-                <div className="mini-track" aria-hidden="true">
-                  {STAGES.map((n) => (
-                    <span
-                      key={n}
-                      className={
-                        history.has(n)
-                          ? 'done'
-                          : n === current
-                            ? p.status === 'awaiting_user'
-                              ? 'review'
-                              : active(p.status)
-                                ? 'running'
-                                : ''
-                            : ''
-                      }
-                    />
-                  ))}
-                </div>
+                {metrics && <div className="project-phase">{metrics}</div>}
+                {nodes.length > 1 && (
+                  <div className="mini-track" aria-hidden="true">
+                    {nodes.map((node) => (
+                      <span key={node.id} className={statuses[node.id]} />
+                    ))}
+                  </div>
+                )}
                 <div className="project-card-bottom">
                   <span>
                     <ClockCircleOutlined />
-                    {formatDate(p.runs[0]?.created_at || p.created_at)}
+                    最近更新 {formatDate(new Date(projectUpdatedAt(p)).toISOString())}
                   </span>
                   <span className="enter-project">
                     进入项目 <ArrowRightOutlined />

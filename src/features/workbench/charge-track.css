@@ -397,3 +397,12 @@
     max-width: 140px;
   }
 }
+.charge-track-heading p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.task-outcome {
+  color: var(--ink);
+  font-weight: 500;
+}

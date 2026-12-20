@@ -7,8 +7,8 @@ test('paradigm graph opens documents, searches, filters and preserves deep links
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/libraries/paradigms');
   await expect(page.getByRole('heading', { name: '电池范式库', exact: true })).toBeVisible();
-  await expect(page.locator('.react-flow__node')).toHaveCount(2);
-  await expect(page.locator('.react-flow__edge')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node')).toHaveCount(1);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '文档阅读区' })).toHaveCount(0);
   await page.locator('.react-flow__node').filter({ hasText: '时序预测范式' }).click();
   await expect(page.getByRole('heading', { name: '时序预测范式' })).toBeVisible();
@@ -35,7 +35,7 @@ test('paradigm graph opens documents, searches, filters and preserves deep links
 test('paradigm graph supports mobile node reading and returning to the graph', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/libraries/paradigms');
-  await expect(page.locator('.react-flow__node')).toHaveCount(2);
+  await expect(page.locator('.react-flow__node')).toHaveCount(1);
   await page.locator('.react-flow__node').filter({ hasText: '时序预测范式' }).click();
   await expect(page.getByRole('heading', { name: '时序预测范式' })).toBeVisible();
   await page.getByRole('button', { name: '关闭', exact: true }).click();
@@ -113,6 +113,6 @@ for (const width of [1512, 390]) {
     );
     await page.screenshot({ path: `artifacts/paper-figures-${width}.png` });
     await page.getByRole('tab', { name: '关系图谱' }).click();
-    await expect(page.locator('.react-flow__node')).toHaveCount(2);
+    await expect(page.locator('.react-flow__node')).toHaveCount(1);
   });
 }

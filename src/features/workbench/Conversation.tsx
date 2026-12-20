@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Input, Tooltip } from 'antd';
+import { Alert, App, Button, Tooltip } from 'antd';
+import { ResearchInput } from '../../components/ResearchInput';
 import {
   ArrowDownOutlined,
   ArrowUpOutlined,
@@ -39,6 +40,7 @@ import { activityLabel, conversationEvents } from './chat/activity';
 import { ProcessGroup } from './chat/ProcessGroup';
 import { ExecutionJourney } from './chat/ExecutionJourney';
 import { toolStep, type Step } from './chat/steps';
+import { CalibrationPlot } from './chat/CalibrationPlot';
 import { StreamingMarkdown } from './chat/StreamingMarkdown';
 import { ThinkingBubble } from './chat/ThinkingBubble';
 import { ReasoningBlock } from './chat/ReasoningBlock';
@@ -58,6 +60,12 @@ function visibleText(value: unknown) {
     : '';
 }
 
+const ProposalReview = lazy(async () => ({ default: (await import('./ModelProposal')).ProposalReview }));
+
+function toolKey({ run_id, data }: ActivityEvent) {
+  return JSON.stringify([run_id, data.phase, data.iteration, data.call_id]);
+}
+
 export function Conversation({
   mode,
   onModeChange,
@@ -71,7 +79,6 @@ export function Conversation({
   loadingOlder,
   loadOlder,
   onOpen,
-  onReviewProposal,
   onSend,
   onAnswer,
   onStop,
@@ -95,7 +102,6 @@ export function Conversation({
   loadingOlder: boolean;
   loadOlder: () => Promise<void>;
   onOpen: (path: string) => void;
-  onReviewProposal: () => void;
   onSend: (text: string, mode: 'auto' | 'expert') => Promise<void>;
   onAnswer: (question: UserQuestion, answer: string) => Promise<void>;
   onStop: () => void;
@@ -129,21 +135,24 @@ export function Conversation({
     refetchInterval: 30000,
   });
   const [text, setText] = useState('');
-  const [answerDraft, setAnswerDraft] = useState<{ key: string; values: string[] }>({
-    key: '',
-    values: [],
-  });
   const [atBottom, setAtBottom] = useState(true);
   const visibleRole = visibleAgent(project, events);
   const roleHistory = useActivity(project.id, visibleRole, visibleRole !== 'all');
   // Keep the global stream for actor tracking; page each role's history independently.
   const historyEvents = visibleRole === 'all' ? events : roleHistory.events;
+  const toolStarts = useMemo(() => {
+    const starts = new Map<string, ActivityEvent>();
+    for (const event of historyEvents) {
+      if (event.kind === 'tool_start') starts.set(toolKey(event), event);
+    }
+    return starts;
+  }, [historyEvents]);
   const historyHasOlder =
     (visibleRole === 'all' ? hasOlder : roleHistory.hasOlder) || messages.hasNextPage;
   const historyLoadingOlder =
     (visibleRole === 'all' ? loadingOlder : roleHistory.loadingOlder) ||
     messages.isFetchingNextPage;
-  const input = useRef<import('antd').InputRef>(null);
+  const input = useRef<{ focus: () => void }>(null);
   const stick = useRef(true);
   const scroller = useRef<HTMLDivElement>(null);
   const paging = useRef(false);
@@ -193,25 +202,7 @@ export function Conversation({
       ? project.state.expert_checkpoint
       : undefined;
   const reviewingProposal = checkpoint?.node === 'refine';
-  const questions = checkpoint?.questions || [];
-  const checkpointKey = JSON.stringify([
-    project.runs[0]?.id,
-    checkpoint?.node,
-    checkpoint?.summary,
-    questions,
-  ]);
-  const answers = answerDraft.key === checkpointKey ? answerDraft.values : [];
-  const answered = questions.filter((_, index) => answers[index]?.trim()).length;
-  const feedback = checkpoint
-    ? [
-        ...questions.flatMap((question, index) =>
-          answers[index]?.trim()
-            ? [`问题 ${index + 1}：${question}\n回答：${answers[index].trim()}`]
-            : [],
-        ),
-        ...(text.trim() ? [answered ? `补充意见：${text.trim()}` : text.trim()] : []),
-      ].join('\n\n')
-    : text;
+  const feedback = text;
   const tooLong = feedback.length > 20000;
   const nodeLabel = (id: unknown) =>
     nodes.find((node) => node.id === id)?.label || String(id || '研究');
@@ -225,7 +216,6 @@ export function Conversation({
       await onSend(feedback, mode);
       await messages.refetch();
       setText('');
-      setAnswerDraft({ key: '', values: [] });
       stick.current = true;
     } catch {
       // Keep the draft when submission or version validation fails.
@@ -293,7 +283,7 @@ export function Conversation({
       time: run.created_at,
       text:
         run.options.action === 'review'
-          ? String(run.options.answer || '确认当前产物，继续研究。')
+          ? String(run.options.answer || '确认当前产物。')
           : String(run.options.message_prompt || run.options.prompt),
       label: run.options.action === 'review' ? '审阅反馈' : '研究指令',
     }));
@@ -452,14 +442,7 @@ export function Conversation({
       ) : null;
     }
     if (event.kind === 'tool_start' || event.kind === 'tool_end') {
-      const started = events.find(
-        (record) =>
-          record.kind === 'tool_start' &&
-          record.run_id === event.run_id &&
-          record.data.call_id === data.call_id &&
-          record.data.iteration === data.iteration &&
-          record.data.phase === data.phase,
-      );
+      const started = toolStarts.get(toolKey(event));
       const working =
         event.kind === 'tool_start' && running && event.run_id === project.runs[0]?.id;
       return (
@@ -595,14 +578,7 @@ export function Conversation({
     if (event.kind === 'tool_start' || event.kind === 'tool_end') {
       const start =
         event.kind === 'tool_end'
-          ? events.find(
-              (record) =>
-                record.kind === 'tool_start' &&
-                record.run_id === event.run_id &&
-                record.data.call_id === data.call_id &&
-                record.data.iteration === data.iteration &&
-                record.data.phase === data.phase,
-            )
+          ? toolStarts.get(toolKey(event))
           : undefined;
       const working = event.kind === 'tool_start' && running && event.run_id === latestRun;
       const step = toolStep(event, start, working);
@@ -614,6 +590,7 @@ export function Conversation({
               {agentNames[eventActor(event) || 'main']} · {label}
               {data.iteration ? ` · 第 ${data.iteration} 轮` : ''}
             </p>
+            {data.calibration ? <CalibrationPlot value={data.calibration} /> : null}
             {args ? (
               <>
                 <strong>调用参数</strong>
@@ -891,79 +868,16 @@ export function Conversation({
           )}
           {renderTimeline()}
           {thinking}
-          {checkpoint && (
-            <article className="chat-message agent-message checkpoint-message">
-              <div className="message-role">
-                <span className="agent-symbol">✦</span> BatteryScientist <small>等待你的判断</small>
-              </div>
-              <div className="review-heading">
-                <h3>{reviewingProposal ? '请确认模型方案' : '一起确定下一步'}</h3>
-                {!reviewingProposal && questions.length > 0 && (
-                  <span>
-                    已回答 {answered} / {questions.length}
-                  </span>
-                )}
-              </div>
-              <p className="review-summary">{checkpoint.summary}</p>
-              {reviewingProposal ? (
-                <>
-                  <p>查看模型输入、架构和输出，在方案下方回答问题后继续。</p>
-                  <Button onClick={onReviewProposal}>查看方案</Button>
-                </>
-              ) : (
-                <div className="review-question-list">
-                  {questions.map((question, index) => (
-                    <div
-                      className={`review-question ${answers[index]?.trim() ? 'answered' : ''}`}
-                      key={index}
-                    >
-                      <label htmlFor={`review-answer-${index}`}>
-                        <span className="review-question-number">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <span>{question}</span>
-                        {answers[index]?.trim() && (
-                          <CheckOutlined className="review-answer-check" />
-                        )}
-                      </label>
-                      <Input.TextArea
-                        id={`review-answer-${index}`}
-                        placeholder="写下你的想法、选择或具体要求…"
-                        value={answers[index] || ''}
-                        onChange={(event) => {
-                          const values = [...answers];
-                          values[index] = event.target.value;
-                          setAnswerDraft({ key: checkpointKey, values });
-                        }}
-                        autoSize={{ minRows: 3, maxRows: 8 }}
-                        maxLength={20000}
-                        disabled={running || pending}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                            event.preventDefault();
-                            void send();
-                          }
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-              {!reviewingProposal && questions.length > 0 && (
-                <p className="review-note">
-                  可只回答你关心的问题，留空表示接受当前建议。填写后在下方统一提交。
-                </p>
-              )}
-            </article>
-          )}
-          {(project.pending_questions || []).map((question) => (
-            <TaskQuestion
-              key={question.id}
-              question={question}
-              stopping={project.status === 'stopping'}
-              onAnswer={onAnswer}
-            />
-          ))}
+          {reviewingProposal && <Suspense fallback={<span>正在加载提案…</span>}><ProposalReview projectId={project.id} /></Suspense>}
+          {(project.pending_questions || [])
+            .map((question) => (
+              <TaskQuestion
+                key={question.id}
+                question={question}
+                stopping={project.status === 'stopping'}
+                onAnswer={onAnswer}
+              />
+            ))}
           {pending && !running && (
             <div className="agent-working">
               <LoadingOutlined spin />
@@ -1001,169 +915,155 @@ export function Conversation({
         />
       )}
       <div className="composer-area">
-        {reviewingProposal ? (
-          <>
-            <Button type="primary" block onClick={onReviewProposal}>
-              查看方案问题
-            </Button>
-            <p className="composer-hint">在方案下方回答问题并继续。</p>
-          </>
-        ) : (
-          <>
-            {checkpoint && (
-              <div className="review-composer-label">
+        <>
+          {checkpoint && (
+            <div className="review-composer-label">
+              <span>
+                回答或修改意见 <small>选填</small>
+              </span>
+              <span>审阅后可直接确认</span>
+            </div>
+          )}
+          {tooLong && (
+            <Alert type="warning" message="回答与补充意见合计不能超过 20,000 字，请精简后提交。" />
+          )}
+          {pendingMessages.length > 0 && (
+            <div className="pending-messages" aria-label="待发送消息">
+              <div className="pending-messages-label">
                 <span>
-                  补充意见 <small>选填</small>
+                  <ClockCircleOutlined /> 待发送
+                  {pendingMessages.length > 1 && (
+                    <span className="pending-count">{pendingMessages.length}</span>
+                  )}
                 </span>
-                <span>{answered ? `${answered} 个回答待提交` : '审阅后可直接确认'}</span>
+                <span className="pending-messages-note">当前任务结束后发送</span>
               </div>
-            )}
-            {tooLong && (
-              <Alert
-                type="warning"
-                message="回答与补充意见合计不能超过 20,000 字，请精简后提交。"
-              />
-            )}
-            {pendingMessages.length > 0 && (
-              <div className="pending-messages" aria-label="待发送消息">
-                <div className="pending-messages-label">
-                  <span>
-                    <ClockCircleOutlined /> 待发送
-                    {pendingMessages.length > 1 && (
-                      <span className="pending-count">{pendingMessages.length}</span>
-                    )}
-                  </span>
-                  <span className="pending-messages-note">当前任务结束后发送</span>
-                </div>
-                {pendingMessages.map((item) => (
-                  <div className="pending-message" key={item.id}>
-                    <p>{item.prompt}</p>
-                    <div className="pending-message-actions">
-                      <Tooltip title="停止当前任务，并优先发送这条消息">
-                        <Button
-                          type="text"
-                          className="pending-steer"
-                          icon={<EnterOutlined />}
-                          size="small"
-                          aria-label="引导"
-                          loading={steeringId === item.id}
-                          disabled={
-                            !!steeringId || !!removingId || project.status === 'external_running'
-                          }
-                          onClick={() => onSteer(item.id)}
-                        >
-                          引导
-                        </Button>
-                      </Tooltip>
+              {pendingMessages.map((item) => (
+                <div className="pending-message" key={item.id}>
+                  <p>{item.prompt}</p>
+                  <div className="pending-message-actions">
+                    <Tooltip title="停止当前任务，并优先发送这条消息">
                       <Button
                         type="text"
-                        className="pending-remove"
-                        icon={<CloseOutlined />}
+                        className="pending-steer"
+                        icon={<EnterOutlined />}
                         size="small"
-                        aria-label={`移除待发送消息：${item.prompt}`}
-                        disabled={!!steeringId || !!removingId}
-                        loading={removingId === item.id}
-                        onClick={() => onRemovePending(item.id)}
-                      />
-                    </div>
+                        aria-label="引导"
+                        loading={steeringId === item.id}
+                        disabled={
+                          !!steeringId || !!removingId || project.status === 'external_running'
+                        }
+                        onClick={() => onSteer(item.id)}
+                      >
+                        引导
+                      </Button>
+                    </Tooltip>
+                    <Button
+                      type="text"
+                      className="pending-remove"
+                      icon={<CloseOutlined />}
+                      size="small"
+                      aria-label={`移除待发送消息：${item.prompt}`}
+                      disabled={!!steeringId || !!removingId}
+                      loading={removingId === item.id}
+                      onClick={() => onRemovePending(item.id)}
+                    />
                   </div>
-                ))}
-              </div>
-            )}
-            <div className={`chat-composer ${pending ? 'is-submitting' : ''}`}>
-              <Input.TextArea
-                ref={input}
-                aria-label={checkpoint ? '专家反馈' : '研究指令'}
-                placeholder={
-                  checkpoint
-                    ? '输入你的回答或修改意见；留空表示接受当前产物并继续。'
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={`chat-composer ${pending ? 'is-submitting' : ''}`}>
+            <ResearchInput
+              ref={input}
+              aria-label={checkpoint ? '专家反馈' : '研究指令'}
+              placeholder={
+                checkpoint
+                    ? '输入你的回答或修改意见；留空表示接受当前产物。'
                     : running
                       ? '补充消息，当前任务结束后自动发送…'
                       : project.state.project_goal
                         ? '提问、修改指定产物，或继续中断的任务…'
                         : '聊聊你的想法，或提出一个问题…'
+              }
+              value={text}
+              onValue={setText}
+              autoSize={{ minRows: 2, maxRows: 8 }}
+              maxLength={20000}
+              disabled={pending}
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing &&
+                  event.nativeEvent.keyCode !== 229
+                ) {
+                  event.preventDefault();
+                  void send();
                 }
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                autoSize={{ minRows: 2, maxRows: 8 }}
-                maxLength={20000}
-                disabled={pending}
-                onKeyDown={(event) => {
-                  if (
-                    event.key === 'Enter' &&
-                    !event.shiftKey &&
-                    !event.nativeEvent.isComposing &&
-                    event.nativeEvent.keyCode !== 229
-                  ) {
-                    event.preventDefault();
-                    void send();
+              }}
+            />
+            <div
+              className="composer-tools"
+            >
+              <div>
+                <ModeSwitch
+                  ariaLabel="对话协作方式"
+                  size="small"
+                  value={mode}
+                  disabled={running || !!checkpoint}
+                  disabledReason={
+                    running
+                      ? '运行中不能切换，停止或本阶段结束后再切换'
+                      : '请先完成当前审阅，再切换协作方式'
                   }
-                }}
-              />
-              <div className="composer-tools">
-                <div>
-                  <ModeSwitch
-                    ariaLabel="对话协作方式"
-                    size="small"
-                    value={mode}
-                    disabled={running || !!checkpoint}
-                    disabledReason={
-                      running
-                        ? '运行中不能切换，停止或本阶段结束后再切换'
-                        : '请先完成当前审阅，再切换协作方式'
-                    }
-                    onChange={onModeChange}
-                  />
-                </div>
-                {running && (
-                  <Tooltip title={project.status === 'stopping' ? '正在停止' : '停止运行'}>
-                    <Button
-                      className="composer-stop"
-                      type="text"
-                      shape="circle"
-                      aria-label="停止运行"
-                      icon={<span className="composer-stop-icon" aria-hidden="true" />}
-                      loading={stopping || project.status === 'stopping'}
-                      disabled={
-                        stopping || ['external_running', 'stopping'].includes(project.status)
-                      }
-                      onClick={onStop}
-                    />
-                  </Tooltip>
-                )}
-                {
-                  <Button
-                    type="primary"
-                    data-burst
-                    shape={checkpoint ? 'default' : 'circle'}
-                    aria-label={
-                      checkpoint
-                        ? feedback.trim()
-                          ? '提交意见并继续'
-                          : '确认并继续'
-                        : '发送研究指令'
-                    }
-                    icon={<ArrowUpOutlined />}
-                    loading={pending}
-                    disabled={tooLong || (!checkpoint && !text.trim())}
-                    onClick={() => void send()}
-                  >
-                    {checkpoint ? (feedback.trim() ? '提交回答并继续' : '确认并继续') : null}
-                  </Button>
-                }
+                  onChange={onModeChange}
+                />
               </div>
+              {running && (
+                <Tooltip title={project.status === 'stopping' ? '正在停止' : '停止运行'}>
+                  <Button
+                    className="composer-stop"
+                    type="text"
+                    shape="circle"
+                    aria-label="停止运行"
+                    icon={<span className="composer-stop-icon" aria-hidden="true" />}
+                    loading={stopping || project.status === 'stopping'}
+                    disabled={stopping || ['external_running', 'stopping'].includes(project.status)}
+                    onClick={onStop}
+                  />
+                </Tooltip>
+              )}
+                <Button
+                  type="primary"
+                  data-burst
+                  shape={checkpoint ? 'default' : 'circle'}
+                  aria-label={
+                    checkpoint
+                      ? feedback.trim()
+                        ? '提交审阅意见'
+                        : '确认当前产物'
+                      : '发送研究指令'
+                  }
+                  icon={<ArrowUpOutlined />}
+                  loading={pending}
+                  disabled={tooLong || (!checkpoint && !text.trim())}
+                  onClick={() => void send()}
+                >
+                  {checkpoint ? (feedback.trim() ? '提交审阅意见' : '确认当前产物') : null}
+                </Button>
             </div>
+          </div>
             <p className="composer-hint">
               {running
                 ? project.status === 'external_running'
                   ? '任务由终端启动，请在原终端管理。'
                   : 'Enter 加入待发送 · 点击「引导」停止当前任务并优先发送'
                 : checkpoint
-                  ? '审阅右侧产物后提交反馈，或留空确认并继续。'
-                  : 'Enter 发送 · Shift + Enter 换行 · 研究会调用模型与工具'}
+                  ? '产物已生成，等待你的验收。可提交修改意见，或留空确认当前版本。'
+                  : '@ 选择数据集 · / 科研指令 · Enter 发送 · Shift + Enter 换行'}
             </p>
-          </>
-        )}
+        </>
       </div>
     </section>
   );

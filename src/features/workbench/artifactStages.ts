@@ -18,6 +18,12 @@ export const artifactStages = [
 /** Classify existing deliverables for display; physical files stay in place. */
 export function artifactStage(path: string): string | undefined {
   const p = path.replaceAll('\\', '/').toLowerCase();
+  if (
+    /^(?:calibration\/)?inverse-result\/(?:recovered-config\.json|history\.csv|REPORT\.md|calibration\.(?:pdf|png)|(?:train|validation)-overlay\.png)$/i.test(
+      p,
+    )
+  )
+    return 'experiment_bridge';
   if (!/\.(md|tex|bib|pdf|png|jpe?g|webp|gif|svg)$/i.test(p)) return;
   if (
     /(?:^|\/)(?:\.[^/]+|node_modules|__pycache__|templates?|archives?|previews?|cache|tmp|temp|checkpoints?)(?:\/|$)/.test(
@@ -35,7 +41,9 @@ export function artifactStage(path: string): string | undefined {
     if (/experiment|code_review/.test(p)) return 'experiment_bridge';
     return 'refine';
   }
-  if (/^(experiments?|results?|smoke-results|experiment-runs)\//.test(p))
+  if (
+    /^(experiments?|results?|smoke-results|experiment-runs|inverse-result|inverse-runs)\//.test(p)
+  )
     return 'experiment_bridge';
   if (/^(figures?|images?|plots?|charts?)\//.test(p)) return 'paper_figure';
   if (/^paper\//.test(p)) {
@@ -53,15 +61,38 @@ export function artifactStage(path: string): string | undefined {
 export function isPaperFigure(file: ProjectFile): boolean {
   if (file.paper_figure != null) return file.paper_figure;
   const path = file.path.replaceAll('\\', '/').toLowerCase();
-  if (/(?:^|\/)(?:final[_-]?check|visual[_-]?check|preflight|previews?|architecture|ai_generated|revision[^/]*)(?:\/|$)/.test(path))
+  if (
+    /(?:^|\/)(?:final[_-]?check|visual[_-]?check|preflight|previews?|architecture|ai_generated|revision[^/]*)(?:\/|$)/.test(
+      path,
+    )
+  )
     return false;
-  return /^(?:figures?|images?|plots?|charts?)\//.test(path) || /^paper\/(?:figures?|images?|plots?)\//.test(path);
+  return (
+    /^(?:figures?|images?|plots?|charts?)\//.test(path) ||
+    /^paper\/(?:figures?|images?|plots?)\//.test(path)
+  );
 }
 
 export function stageArtifacts(files: ProjectFile[]) {
   return files.filter((file) => {
     const stage = artifactStage(file.path);
-    return stage && (stage !== 'paper_figure' ||
-      !/\.(pdf|png|jpe?g|webp|gif|svg)$/i.test(file.path) || isPaperFigure(file));
+    return (
+      stage &&
+      (stage !== 'paper_figure' ||
+        !/\.(pdf|png|jpe?g|webp|gif|svg)$/i.test(file.path) ||
+        isPaperFigure(file))
+    );
   });
+}
+
+/** Research gallery includes experiment plots even before a manuscript cites them. */
+export function isResearchFigure(file: ProjectFile): boolean {
+  const path = file.path.replaceAll('\\', '/').toLowerCase();
+  if (
+    /(?:^|\/)(?:references?|final[_-]?check|visual[_-]?check|preflight|previews?|templates?|archives?|cache|tmp|temp)(?:\/|$)/.test(
+      path,
+    )
+  )
+    return false;
+  return artifactStage(path) === 'experiment_bridge' || isPaperFigure(file);
 }

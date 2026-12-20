@@ -24,21 +24,21 @@ monaco.languages.setMonarchTokensProvider('latex', {
   },
 });
 const graphiteColors = {
-  'editor.background': '#161920',
-  'editor.foreground': '#D7DBE3',
-  'editorLineNumber.foreground': '#5B6372',
-  'editorLineNumber.activeForeground': '#B9AFFF',
-  'editor.lineHighlightBackground': '#1C2029',
+  'editor.background': '#161817',
+  'editor.foreground': '#DCE3DE',
+  'editorLineNumber.foreground': '#858E89',
+  'editorLineNumber.activeForeground': '#C1E5B9',
+  'editor.lineHighlightBackground': '#1C1E1D',
   'editor.lineHighlightBorder': '#00000000',
-  'editor.selectionBackground': '#3A3370',
-  'editor.inactiveSelectionBackground': '#2A2650',
-  'editorCursor.foreground': '#3DE0C4',
-  'editorIndentGuide.background1': '#2A303B',
-  'editorBracketMatch.background': '#2A2650',
-  'editorBracketMatch.border': '#8F80FF',
-  'editorGutter.background': '#161920',
-  'editorWidget.background': '#1C2029',
-  'scrollbarSlider.background': '#3A415066',
+  'editor.selectionBackground': '#34543E',
+  'editor.inactiveSelectionBackground': '#253B2C',
+  'editorCursor.foreground': '#48CE94',
+  'editorIndentGuide.background1': '#2B2D2C',
+  'editorBracketMatch.background': '#253B2C',
+  'editorBracketMatch.border': '#A8D5A2',
+  'editorGutter.background': '#161817',
+  'editorWidget.background': '#1C1E1D',
+  'scrollbarSlider.background': '#41464266',
 };
 // Graphite night theme for LaTeX sources.
 monaco.editor.defineTheme('paper-latex', {
@@ -46,11 +46,11 @@ monaco.editor.defineTheme('paper-latex', {
   inherit: true,
   rules: [
     { token: 'comment', foreground: '6B7383', fontStyle: 'italic' },
-    { token: 'keyword', foreground: 'B9AFFF' },
+    { token: 'keyword', foreground: 'C1E5B9' },
     { token: 'keyword.control', foreground: 'F59AE8' },
     { token: 'keyword.structure', foreground: '7CC8FF', fontStyle: 'bold' },
     { token: 'delimiter.bracket', foreground: 'FFD08A' },
-    { token: 'operator', foreground: '3DE0C4' },
+    { token: 'operator', foreground: '48CE94' },
   ],
   colors: graphiteColors,
 });
@@ -59,10 +59,10 @@ monaco.editor.defineTheme('paper-markdown', {
   base: 'vs-dark',
   inherit: true,
   rules: [
-    { token: 'keyword', foreground: 'B9AFFF', fontStyle: 'bold' },
+    { token: 'keyword', foreground: 'C1E5B9', fontStyle: 'bold' },
     { token: 'string.link', foreground: '7CC8FF' },
     { token: 'string', foreground: 'FFD08A' },
-    { token: 'variable', foreground: '3DE0C4' },
+    { token: 'variable', foreground: '48CE94' },
     { token: 'comment', foreground: '6B7383' },
   ],
   colors: graphiteColors,
@@ -76,7 +76,7 @@ monaco.editor.defineTheme('paper-code', {
 // Bundle the editor locally so research file contents never depend on a CDN.
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 loader.config({ monaco });
-export default function FileEditor({ value, path, onChange, onSave, dirty, saving }: EditorProps) {
+export default function FileEditor({ value, path, onChange, onSave, dirty, saving, onReady }: EditorProps) {
   const instance = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const saveAction = useRef(onSave);
   saveAction.current = onSave;
@@ -126,6 +126,7 @@ export default function FileEditor({ value, path, onChange, onSave, dirty, savin
         <Editor
           onMount={(editor) => {
             instance.current = editor;
+            onReady?.(editor);
             void document.fonts.load('14px "Paper Mono"').then(() => {
               monaco.editor.remeasureFonts();
             });

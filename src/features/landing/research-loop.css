@@ -1,0 +1,342 @@
+/* Adapted from StoraGent (MIT); see STORAGENT-LICENSE.txt. */
+.research-loop .loop-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--f-text);
+}
+.research-loop .loop-svg .node .card {
+  fill: var(--fog);
+  stroke: transparent;
+  stroke-width: 1.5;
+  transition:
+    fill var(--t-color) var(--ease),
+    stroke var(--t-color) var(--ease);
+}
+.research-loop .loop-svg .nt {
+  font: 600 22px var(--f-display);
+  fill: var(--ink);
+  transition: fill var(--t-color) var(--ease);
+}
+.research-loop .loop-svg .edge {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.research-loop .loop-svg .el {
+  font-size: 14px;
+  fill: rgba(255, 255, 255, 0.66);
+}
+.research-loop .loop-svg [data-k],
+.research-loop .loop-list [data-k] {
+  transition: opacity 0.2s var(--ease);
+}
+.research-loop .loop.focus [data-k]:not(.lit) {
+  opacity: 0.24;
+}
+.research-loop .loop.focus .el {
+  opacity: 0.24;
+}
+.research-loop .loop-svg .edge.lit {
+  stroke: var(--green);
+  stroke-width: 2.5;
+}
+/* node icon chip, schematic glyphs (no data values), scheduling modes, data packets */
+.research-loop .loop-svg .chip {
+  fill: #ffffff;
+  transition: fill var(--t-color) var(--ease);
+}
+.research-loop .loop-svg .ni {
+  color: var(--ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: color var(--t-color) var(--ease);
+}
+.research-loop .loop-svg .viz {
+  color: var(--ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: color var(--t-color) var(--ease);
+}
+.research-loop .loop-svg .vz-base {
+  stroke-dasharray: 3 4;
+  opacity: 0.45;
+}
+.research-loop .loop-svg .vz-line,
+.research-loop .loop-svg .vz-tick {
+  stroke-dasharray: 1;
+}
+.research-loop .loop-svg .vz-hot,
+.research-loop .loop-svg .vz-val {
+  stroke: var(--green);
+}
+.research-loop .loop-svg .vz-well {
+  fill: #ffffff;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-loop .loop-svg .vz-dot {
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-loop .loop-svg .vz-dot.hot,
+.research-loop .loop-svg .vz-ts {
+  fill: var(--green);
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.research-loop .loop-svg .vz-node {
+  fill: #ffffff;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.research-loop .loop-svg .vz-bar {
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+/* lit (intro steps) and hot (the packet is here) share one look: tint card, green rim, deep-green title */
+.research-loop .loop-svg .node:is(.lit, .hot) .card {
+  fill: var(--green-tint);
+  stroke: var(--green);
+}
+.research-loop .loop-svg .node:is(.lit, .hot) .nt {
+  fill: var(--green-deep);
+}
+.research-loop .loop-svg .node:is(.lit, .hot) .chip {
+  fill: #ffffff;
+}
+.research-loop .loop-svg .node:is(.lit, .hot) :is(.ni, .viz) {
+  color: var(--green-deep);
+}
+.research-loop .loop-svg .node:is(.lit, .hot) .vz-well {
+  fill: var(--green);
+}
+/* running dashes on the wires once the loop has played (never under reduced motion) */
+.research-loop .loop-svg .wires {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2 14;
+  opacity: 0;
+  transition: opacity var(--t-fade) var(--ease);
+}
+.research-loop .loop.flowing .wires {
+  opacity: 1;
+}
+.research-loop .loop.flowing .edge {
+  stroke-opacity: 0.5;
+}
+.research-loop .loop-svg .mode rect {
+  fill: #ffffff;
+  opacity: 0.72;
+}
+.research-loop .loop-svg .ml {
+  font-size: 12px;
+  fill: rgba(255, 255, 255, 0.66);
+}
+.research-loop .loop.focus .modes {
+  opacity: 0.24;
+}
+.research-loop .loop-svg .flow {
+  opacity: 0;
+  fill: var(--green);
+  transition: opacity var(--t-fade) var(--ease);
+}
+.research-loop .loop-svg .pk-halo {
+  opacity: 0.22;
+}
+.research-loop .loop.flowing .flow {
+  opacity: 1;
+}
+
+.research-loop {
+  --fog: #e9edf0;
+  --ink: #10161b;
+  --green: #06ad70;
+  --green-tint: #e1fbdb;
+  --green-deep: #3f553a;
+  --f-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --f-text: var(--f-display);
+  --t-color: 240ms;
+  --t-fade: 320ms;
+  --ease: cubic-bezier(0.4, 0, 0.6, 1);
+  padding: 80px 0 95px;
+  color: #edf1f4;
+  background: radial-gradient(ellipse at 60% 0, #06ad7012, transparent 60%), #0d171e;
+  position: relative;
+}
+.research-loop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(#a4c1cf0a 1px, transparent 1px),
+    linear-gradient(90deg, #a4c1cf0a 1px, transparent 1px),
+    radial-gradient(#bdd5df21 1px, transparent 1px);
+  background-size:
+    140px 140px,
+    140px 140px,
+    24px 24px;
+}
+.research-loop > div {
+  position: relative;
+}
+.loop-heading {
+  margin-bottom: 64px;
+}
+.loop-heading .landing-label {
+  color: #96db96;
+  margin-bottom: 18px;
+}
+.loop-heading h2 {
+  font-size: clamp(27px, 3.1vw, 42px);
+  letter-spacing: -1.3px;
+  color: #f3f5f6;
+  margin: 0 0 14px;
+}
+.loop-heading > p:last-child {
+  color: #aebac3;
+  font-size: 15px;
+  line-height: 1.9;
+  margin: 0;
+}
+.loop-wide {
+  max-width: 1512px;
+  padding: 0 32px;
+  margin: auto;
+}
+.research-loop .loop-fig {
+  position: relative;
+  padding: 42px 20px 22px;
+  margin: 0;
+  border: 1px solid #cbd9e01a;
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 50% 45%, #40515e70, #27323c88);
+  box-shadow: 0 24px 48px -32px #0008;
+}
+.research-loop figcaption {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #b7c1c7;
+  font: 600 10px/18px var(--font-mono);
+  letter-spacing: 2px;
+}
+.research-loop figcaption span {
+  margin: 0 8px;
+  color: #758992;
+}
+.research-loop .loop-svg .nt {
+  font-size: 21px;
+}
+.research-loop .loop-svg .node-note {
+  font: 9px var(--font-mono);
+  fill: #65717a;
+  letter-spacing: 0.4px;
+}
+.research-loop .loop-svg .flow,
+.research-loop .loop-svg .wires {
+  opacity: 1;
+}
+.loop-scroll {
+  overflow-x: auto;
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+.loop-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 4px 0;
+}
+.loop-footer p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #82969f;
+  margin: 0;
+}
+.loop-footer button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+  color: #bac6cc;
+  border: 1px solid #ffffff25;
+  background: transparent;
+  border-radius: 20px;
+  padding: 8px 12px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.research-loop[data-motion='playing'] .wires {
+  animation: battery-loop-wire 1.6s linear infinite;
+}
+@keyframes battery-loop-wire {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@media (max-width: 850px) {
+  .research-loop {
+    padding: 60px 0;
+  }
+  .loop-heading {
+    margin-bottom: 35px;
+  }
+  .loop-wide {
+    padding: 0 24px;
+  }
+  .research-loop .loop-fig {
+    padding: 38px 12px 16px;
+    border-radius: 22px;
+  }
+  .research-loop .loop-svg {
+    min-width: 820px;
+  }
+  .loop-heading > p:last-child {
+    font-size: 13px;
+  }
+}
+@media (max-width: 520px) {
+  .loop-wide {
+    padding: 0 18px;
+  }
+  .loop-footer {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .loop-footer p {
+    font-size: 10px;
+  }
+  .research-loop figcaption {
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .research-loop .flow {
+    display: none;
+  }
+  .research-loop .wires {
+    animation: none !important;
+  }
+}

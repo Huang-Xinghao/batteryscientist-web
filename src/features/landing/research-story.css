@@ -1,0 +1,87 @@
+/* The two figures share one pinned stage on spacious screens. */
+@media (min-width: 1069px) and (min-height: 720px) and (prefers-reduced-motion: no-preference) {
+  .research-story.story-enabled {
+    height: calc(200svh - 72px);
+    position: relative;
+  }
+  .story-enabled .research-story-stage {
+    position: sticky;
+    top: 72px;
+    height: calc(100svh - 72px);
+    overflow: clip;
+    isolation: isolate;
+    background: #0d171e;
+  }
+  .story-enabled .landing-hero {
+    position: absolute;
+    inset: 0;
+  }
+  .story-enabled .landing-hero-grid {
+    height: 100%;
+    min-height: 0;
+    padding-top: 35px;
+    padding-bottom: 58px;
+  }
+  .story-enabled .landing-hero-copy {
+    opacity: var(--hero-opacity, 1);
+    transform: translateY(var(--hero-y, 0px));
+  }
+  .story-enabled .research-workflow {
+    opacity: var(--figure-opacity, 1);
+    transform: translate(var(--figure-x, 0px), var(--figure-y, 0px)) scale(var(--figure-scale, 1));
+    animation: none;
+    transform-origin: center;
+  }
+  .story-enabled .landing-hero-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 32px;
+    right: 32px;
+    opacity: var(--hero-opacity, 1);
+    padding: 14px 0;
+  }
+  .story-enabled .research-loop {
+    position: absolute;
+    inset: 0;
+    padding: 24px 0 22px;
+    opacity: var(--loop-opacity, 0);
+    transform: translateY(var(--loop-y, 24px));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: transparent;
+    pointer-events: auto;
+  }
+  .story-enabled .research-loop[inert] {
+    pointer-events: none;
+  }
+  .story-enabled .loop-heading {
+    margin: 0 auto 20px;
+    width: 100%;
+  }
+  .story-enabled .loop-heading .landing-label {
+    margin-bottom: 10px;
+  }
+  .story-enabled .loop-heading h2 {
+    font-size: clamp(27px, 3vw, 40px);
+    margin-bottom: 10px;
+  }
+  .story-enabled .loop-heading > p:last-child {
+    font-size: 14px;
+  }
+  .story-enabled .loop-wide {
+    margin: auto;
+    width: 100%;
+    max-width: min(1512px, calc((100svh - 295px) * 2.65));
+  }
+  .story-enabled .loop-footer {
+    padding-top: 12px;
+  }
+  .story-enabled .research-loop[data-story-ready='false'] .flow {
+    opacity: 0;
+  }
+  .story-enabled .research-loop[data-story-ready='false'] .wires {
+    opacity: 0;
+    animation: none;
+  }
+}

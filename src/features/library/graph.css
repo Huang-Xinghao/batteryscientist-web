@@ -289,3 +289,37 @@
   height: auto;
   min-height: 0;
 }
+
+.graph-evidence {
+  position: absolute;
+  z-index: 6;
+  top: 14px;
+  right: 14px;
+  width: min(390px, calc(100% - 28px));
+  max-height: 75%;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 4px 20px #0002;
+}
+.graph-evidence > strong {
+  display: block;
+  margin: 12px 0;
+}
+.graph-evidence > button:not(.ant-btn) {
+  display: block;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  margin: 8px 0;
+}
+.graph-evidence p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.7;
+}

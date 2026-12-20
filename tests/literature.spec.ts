@@ -176,13 +176,14 @@ S1 S3 S5 S10 I1
   expect(relations[1]).toMatchObject({ source: 'paper-3', target: 'paper-4' });
   expect(paperRelations(content.replace('### 领域图谱', '### 普通笔记'), papers)).toEqual([]);
 });
-async function open(page: Page, width: number) {
+async function open(page: Page, width: number, graph = true) {
   await page.goto('/projects');
   await page
     .getByRole('link')
     .filter({ has: page.getByRole('heading', { name: 'battery-study' }) })
     .click();
   if (width <= 700) await page.getByRole('button', { name: '产物工作区', exact: true }).click();
+  if (graph) await page.getByRole('tab', { name: '文献图谱', exact: true }).click();
 }
 test('literature opens after a deployment removes deferred scripts', async ({ page }) => {
   const errors: string[] = [];
@@ -198,6 +199,7 @@ test('literature opens after a deployment removes deferred scripts', async ({ pa
     .getByRole('link')
     .filter({ has: page.getByRole('heading', { name: 'battery-study' }) })
     .click();
+  await page.getByRole('tab', { name: '文献图谱', exact: true }).click();
   await expect(page.getByLabel('文献研究图谱', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -213,15 +215,16 @@ test('unexpected page errors offer a refresh instead of the router developer scr
       json: { ...project, state: { ...project.state, history: {} } },
     });
   });
-  await open(page, 1512);
+  await open(page, 1512, false);
   await expect(page.getByText('页面暂时无法显示', { exact: true })).toBeVisible();
   await expect(page.getByText('Unexpected Application Error!')).toHaveCount(0);
   await page.unroute(/\/api\/projects\/[^/?]+$/);
   await page.getByRole('button', { name: '刷新页面', exact: true }).click();
+  await page.getByRole('tab', { name: '文献图谱', exact: true }).click();
   await expect(page.getByLabel('文献研究图谱', { exact: true })).toBeVisible();
 });
 
-for (const width of [1512, 360]) {
+for (const width of [1512, 1055, 360]) {
   test(`research journey uses goal and tool receipts without a file toolbar at ${width}px`, async ({
     page,
   }) => {
@@ -248,6 +251,29 @@ for (const width of [1512, 360]) {
         .locator('.react-flow__viewport')
         .evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a);
     await expect.poll(zoom).toBe(1);
+    const viewport = () =>
+      journey.locator('.react-flow__viewport').evaluate((element) => {
+        const matrix = new DOMMatrix(getComputedStyle(element).transform);
+        return { x: matrix.e, y: matrix.f, zoom: matrix.a };
+      });
+    const pane = await journey.locator('.react-flow__pane').boundingBox();
+    const start = await viewport();
+    await page.mouse.move(pane!.x + pane!.width / 2, pane!.y + pane!.height - 30);
+    await page.mouse.down();
+    await page.mouse.move(pane!.x + pane!.width / 2 - 70, pane!.y + pane!.height - 60, {
+      steps: 6,
+    });
+    await page.mouse.up();
+    await expect.poll(async () => (await viewport()).x).toBeLessThan(start.x - 50);
+    await expect.poll(async () => (await viewport()).y).toBeLessThan(start.y - 20);
+    const dragged = await viewport();
+    await page.mouse.wheel(160, 0);
+    await expect.poll(async () => (await viewport()).x).toBeLessThan(dragged.x - 30);
+    const scrolled = await viewport();
+    await page.mouse.wheel(-160, -100);
+    await expect.poll(async () => (await viewport()).x).toBeGreaterThan(scrolled.x + 30);
+    await expect.poll(async () => (await viewport()).y).toBeGreaterThan(scrolled.y + 20);
+    await expect.poll(zoom).toBe(1);
     await expect(journey.locator('.kind-goal')).toContainText('研究目标（主控整理）');
     await expect(journey.locator('.kind-goal')).toContainText('非用户原文');
     await journey.getByRole('button', { name: '查看全图', exact: true }).click();
@@ -260,7 +286,7 @@ for (const width of [1512, 360]) {
     await expect(page.getByRole('dialog')).toContainText('后续说明仅在完整详情中展示。'.repeat(10));
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(page.locator('.markdown-reading')).toHaveCount(0);
+    await expect(page.locator('.markdown-reading:visible')).toHaveCount(0);
     await expect(page.locator('.artifact-actions .ant-segmented-item')).toHaveCount(0);
     await expect(journey.locator('.kind-goal')).toContainText('研究退役电池的寿命预测与跨电芯泛化');
     await expect(journey.locator('.kind-search')).toContainText('battery generalization');
@@ -298,7 +324,7 @@ for (const width of [1512, 360]) {
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await journey.getByRole('button', { name: '回到目标', exact: true }).click();
     await expect.poll(zoom).toBe(1);
-    await page.locator('.artifact-content').evaluate((element) => {
+    await page.locator('.artifact-content:visible').evaluate((element) => {
       element.scrollTop = 0;
     });
     await expect(page.locator('.artifact-toolbar')).toHaveCount(0);
@@ -316,7 +342,7 @@ test('legacy report shows missing trace and gap honestly', async ({ page }) => {
   const journey = page.getByLabel('文献研究图谱', { exact: true });
   await expect(journey).toContainText('尚无可用检索回执');
   await expect(journey).toContainText('等待 Agent 形成 Gap 判断');
-  await expect(page.locator('.markdown-reading')).toHaveCount(0);
+  await expect(page.locator('.markdown-reading:visible')).toHaveCount(0);
 });
 
 test('goal and forthcoming results remain visible before the report exists', async ({ page }) => {
@@ -329,7 +355,7 @@ test('goal and forthcoming results remain visible before the report exists', asy
   await expect(page.getByText('报告暂不可用', { exact: true })).toHaveCount(0);
   await expect(waiting).toContainText('有新的检索结果后自动更新');
   await expect(waiting).toContainText('选用文献');
-  await expect(page.locator('.markdown-reading')).toHaveCount(0);
+  await expect(page.locator('.markdown-reading:visible')).toHaveCount(0);
 });
 
 test('missing report stays quiet during searches and loads automatically after it is written', async ({
@@ -406,10 +432,15 @@ test('real report failures remain visible and can be retried', async ({ page }) 
   );
   await open(page, 1512);
   await expect(page.getByText('报告暂不可用', { exact: true })).toBeVisible();
-  await expect(page.getByText('报告读取服务异常', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('tabpanel', { name: '文献图谱' }).getByText('报告读取服务异常', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText('报告尚未生成，检索进展将持续显示。')).toHaveCount(0);
   failed = false;
-  await page.getByRole('button', { name: /重\s*试/, exact: true }).click();
+  await page
+    .getByRole('tabpanel', { name: '文献图谱' })
+    .getByRole('button', { name: /重\s*试/, exact: true })
+    .click();
   await expect(page.locator('.kind-paper')).toHaveCount(3);
   await expect(page.getByText('报告暂不可用', { exact: true })).toHaveCount(0);
 });

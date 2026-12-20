@@ -1,8 +1,43 @@
 import { expect, test } from '@playwright/test';
 import type { Project } from '../src/api/client';
-import { stageStatuses } from '../src/features/workbench/stageStatus';
+import { projectProgress, stageStatuses } from '../src/features/workbench/stageStatus';
 
 const nodes = ['paper_write', 'paper_compile', 'improvement'].map((id) => ({ id, label: id }));
+test('standalone progress follows actual evidence, not the evaluation budget', () => {
+  const value = project([], 'pending', 'running');
+  const inverse = {
+    prefix: 'calibration/',
+    target: true,
+    evaluations: 28,
+    successful: 27,
+    best_rmse_v: 0.001,
+    holdout: false,
+    validated: false,
+    delivered: false,
+  };
+  value.progress = { inverse };
+  expect(projectProgress(value, nodes)).toMatchObject({
+    done: 2,
+    current: { id: 'fit' },
+    statuses: { fit: 'running' },
+  });
+  expect(projectProgress(value, nodes).nodes).toHaveLength(4);
+  value.status = 'interrupted';
+  expect(projectProgress(value, nodes).statuses.fit).toBe('stopped');
+  Object.assign(inverse, { holdout: true, validated: true, delivered: true });
+  value.status = 'completed';
+  expect(projectProgress(value, nodes).done).toBe(5);
+  value.state.history = [{ node: 'paper_write' }];
+  expect(projectProgress(value, nodes).nodes).toEqual(nodes);
+});
+
+test('discussion and single assignments have no artificial paper stages', () => {
+  const value = project([]);
+  value.progress = { task_scope: {} };
+  expect(projectProgress(value, nodes).nodes).toHaveLength(0);
+  value.progress = { task_scope: { paper_write: 'completed' } };
+  expect(projectProgress(value, nodes)).toMatchObject({ done: 1, nodes: [nodes[0]] });
+});
 function project(
   history: string[],
   paper_status = 'pending',
@@ -117,4 +152,24 @@ test('completed paper shows compile delivery as complete and opens its PDF', asy
   await stage.click();
   await expect(page.locator('.pdf-preview')).toBeVisible();
   await expect(page.locator('.artifact-toolbar')).toHaveCount(0);
+});
+
+test('waiting for an answer marks the paper stage for review rather than running', () => {
+  const value = project([], 'pending', 'awaiting_answer', 'paper_figure');
+  value.pending_questions = [
+    {
+      id: 'question',
+      task_id: 'draw',
+      role: 'paper_writer',
+      phase: 'paper_figure',
+      question: '请选择比较指标',
+      options: [],
+      status: 'awaiting_user',
+      live: true,
+      created_at: '',
+    },
+  ];
+  expect(stageStatuses(value, [{ id: 'paper_figure', label: '论文绘图' }]).paper_figure).toBe(
+    'review',
+  );
 });

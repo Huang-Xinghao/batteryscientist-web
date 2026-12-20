@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { NodeInfo, Project } from '../../api/client';
 import { Link } from 'react-router-dom';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { stageStatuses, type StageStatus } from './stageStatus';
+import { projectProgress, type StageStatus } from './stageStatus';
 import { burstFrom } from '../../components/fx/burst';
 import './charge-track.css';
+import { taskStatus } from './taskStatus';
 
 const statusText: Record<StageStatus, string> = {
   done: '已完成',
@@ -34,7 +35,7 @@ const TRACK_KEY = 'batteryscientist.progress-track';
 
 export function ChargeTrack({
   project,
-  nodes,
+  nodes: workflow,
   selected,
   onPick,
 }: {
@@ -43,9 +44,25 @@ export function ChargeTrack({
   selected?: string;
   onPick: (node: string) => void;
 }) {
-  const statuses = stageStatuses(project, nodes);
-  const doneCount = Object.values(statuses).filter((s) => s === 'done').length;
-  const liveIndex = nodes.findIndex((node) => ['running', 'review'].includes(statuses[node.id]));
+  const {
+    nodes,
+    statuses,
+    done: doneCount,
+    title,
+    metrics,
+    inverse,
+    current,
+  } = projectProgress(project, workflow);
+  const compact = nodes.length < 2;
+  const visibleGroups = inverse
+    ? [{ label: '实验 Agent', nodes }]
+    : groups
+        .map((group) => ({
+          ...group,
+          nodes: group.nodes.filter((id) => nodes.some((node) => node.id === id)),
+        }))
+        .filter((group) => group.nodes.length);
+  const liveIndex = nodes.findIndex((node) => node === current);
   const running = liveIndex >= 0 && statuses[nodes[liveIndex].id] === 'running';
   const segments = useRef<Record<string, HTMLButtonElement | null>>({});
   const previousDone = useRef<number | null>(null);
@@ -81,12 +98,17 @@ export function ChargeTrack({
 
   const summary =
     liveIndex >= 0
-      ? `${nodes[liveIndex].label}${statusText[statuses[nodes[liveIndex].id]]}`
+      ? `${nodes[liveIndex].label}${statusText[statuses[nodes[liveIndex].id]] || '待开始'}`
       : doneCount === nodes.length && nodes.length
         ? '全部阶段已完成'
-        : '尚未开始';
+        : doneCount
+          ? '已保留已完成的研究阶段'
+          : '尚未开始';
   return (
-    <section className={`charge-track ${collapsed ? 'is-collapsed' : ''}`} aria-label="研究进度">
+    <section
+      className={`charge-track ${collapsed || compact ? 'is-collapsed' : ''}`}
+      aria-label="研究进度"
+    >
       <div className="charge-track-heading">
         <Link to="/projects" className="back-link" aria-label="返回研究项目" title="返回研究项目">
           <ArrowLeftOutlined />
@@ -94,11 +116,19 @@ export function ChargeTrack({
         <h1 className="charge-project" title={project.name}>
           {project.name}
         </h1>
-        <h2>研究进度</h2>
+        {!compact && <h2>{inverse ? '仿真进度' : '研究进度'}</h2>}
         <p>
-          已完成 <strong>{doneCount}</strong> / {nodes.length}，{summary}
+          <span className="task-outcome">{taskStatus(project)}</span>
+          {compact ? (
+            <span>{nodes[0]?.label || '主控 Agent'}</span>
+          ) : (
+            <span>
+              {title} <strong>{doneCount}</strong> / {nodes.length}，{summary}
+            </span>
+          )}
+          {metrics && <span>{metrics}</span>}
         </p>
-        {collapsed && (
+        {collapsed && !compact && (
           <div className="charge-mini" role="group" aria-label="阶段">
             {nodes.map((node) => {
               const status = statuses[node.id];
@@ -115,26 +145,35 @@ export function ChargeTrack({
             })}
           </div>
         )}
-        <button
-          type="button"
-          className="workbench-fold"
-          aria-label={collapsed ? '展开研究进度' : '收起研究进度'}
-          aria-expanded={!collapsed}
-          onClick={toggle}
-        >
-          {collapsed ? '展开 ▾' : '收起 ▴'}
-        </button>
+        {!compact && (
+          <button
+            type="button"
+            className="workbench-fold"
+            aria-label={collapsed ? '展开研究进度' : '收起研究进度'}
+            aria-expanded={!collapsed}
+            onClick={toggle}
+          >
+            {collapsed ? '展开 ▾' : '收起 ▴'}
+          </button>
+        )}
         {bump > 0 && (
           <span key={bump} className="charge-bump" aria-hidden="true">
             +1 阶段完成
           </span>
         )}
       </div>
-      <div className="charge-track-scroll" hidden={collapsed}>
-        <div className="charge-track-body">
+      <div className="charge-track-scroll" hidden={collapsed || compact}>
+        <div
+          className="charge-track-body"
+          style={nodes.length <= 5 ? { minWidth: nodes.length * 76 } : undefined}
+        >
           <div className="charge-cell">
-            <div className="charge-groups" aria-hidden="true">
-              {groups.map((group) => (
+            <div
+              className="charge-groups"
+              aria-hidden="true"
+              style={{ gridTemplateColumns: `repeat(${nodes.length || 1}, minmax(0, 1fr))` }}
+            >
+              {visibleGroups.map((group) => (
                 <span key={group.label} style={{ gridColumn: `span ${group.nodes.length}` }}>
                   {group.label}
                 </span>

@@ -1375,12 +1375,6 @@ h1 {
   padding: 24px;
   background: var(--surface-2);
 }
-.auth-card {
-  width: min(100%, 400px);
-}
-.auth-card .ant-btn {
-  margin-top: 16px;
-}
 
 .artifact-expanded {
   position: fixed;

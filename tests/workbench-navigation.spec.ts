@@ -50,7 +50,10 @@ test('picking a stage opens its artifact and scrolls the chat to it', async ({ p
   await page.getByRole('button', { name: /^数据检索，/ }).click();
   await expect(page.locator('.file-selector-label')).toHaveText('数据检索');
   await page.getByRole('button', { name: /^文献研究，/ }).click();
-  await expect(page.getByLabel('文献研究图谱', { exact: true })).toBeVisible();
+  await expect(page.locator('.file-selector-label')).toHaveText('文献研究');
+  await expect(
+    page.getByRole('region', { name: '文件内容' }).getByRole('heading', { name: '电池寿命研究' }),
+  ).toBeVisible();
   await expect(
     page.locator('.conversation-scroll [data-stage="literature"]').first(),
   ).toBeInViewport();

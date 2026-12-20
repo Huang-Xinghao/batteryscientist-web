@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Empty, Input, Skeleton } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
@@ -28,6 +28,13 @@ import {
 import { api, type ParadigmGraph as GraphData } from '../../api/client';
 import '@xyflow/react/dist/style.css';
 import './graph.css';
+import {
+  graphView,
+  graphTitle,
+  relationNames as relations,
+  symmetricRelations,
+  GRAPH_LIMIT,
+} from './graphView';
 
 const categories = [
   { id: 'papers', name: '论文', color: '#8f80ff', symbol: '论' },
@@ -35,18 +42,6 @@ const categories = [
   { id: 'experiments', name: '实验', color: '#ffb547', symbol: '验' },
   { id: 'claims', name: '论断', color: '#7cc8ff', symbol: '证' },
 ];
-const relations: Record<string, string> = {
-  inspired_by: '启发自',
-  tested_by: '通过实验验证',
-  supports: '支持',
-  contradicts: '存在矛盾',
-  extends: '扩展',
-  supersedes: '替代',
-  shares_method: '共享方法',
-  addresses_same_problem: '研究相同问题',
-  may_apply_to: '可能适用于',
-  derived_from: '源自',
-};
 type GraphNode = Node<
   {
     title: string;
@@ -78,7 +73,7 @@ function ParadigmNode({ data }: NodeProps<GraphNode>) {
       <span className="paradigm-node-symbol">{type.symbol}</span>
       <span className="paradigm-node-text">
         <small>{type.name}</small>
-        <strong title={data.title}>{data.title.replace(/^Paper-reported:\s*/, '')}</strong>
+        <strong title={data.title}>{graphTitle(data.title)}</strong>
       </span>
       <Handle type="source" position={Position.Right} />
     </div>
@@ -107,7 +102,7 @@ function layout(data: GraphData) {
     .force('x', forceX(0).strength(0.035))
     .force('y', forceY(0).strength(0.05))
     .stop();
-  for (let i = 0; i < 260; i++) simulation.tick();
+  for (let i = 0; i < 100; i++) simulation.tick();
   return new Map(points.map((p) => [p.id, { x: p.x || 0, y: p.y || 0 }]));
 }
 
@@ -136,38 +131,34 @@ function GraphBrowser({
   refresh: number;
 }) {
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState('papers');
+  const [expanded, setExpanded] = useState(false);
+  const [evidence, setEvidence] = useState<GraphData['edges'][number] | null>(null);
   const [focus, setFocus] = useState('');
   const flow = useReactFlow();
   const graph = useQuery({ queryKey: ['paradigm-graph', refresh], queryFn: api.paradigmGraph });
-  const positions = useMemo(() => (graph.data ? layout(graph.data) : new Map()), [graph.data]);
-  const matching = useMemo(
-    () =>
-      new Set(
-        graph.data?.nodes
-          .filter(
-            (n) =>
-              (!category || n.category === category) &&
-              (!search.trim() ||
-                `${n.title} ${n.excerpt} ${n.tags.join(' ')}`
-                  .toLocaleLowerCase()
-                  .includes(search.trim().toLocaleLowerCase())),
-          )
-          .map((n) => n.id),
-      ),
-    [graph.data, category, search],
-  );
   const selectedId = graph.data?.nodes.find((n) => n.path === selected)?.id;
   const active = focus || selectedId;
-  const neighbors = new Set(active ? [active] : []);
-  graph.data?.edges.forEach((e) => {
-    if (e.source === active || e.target === active) {
-      neighbors.add(e.source);
-      neighbors.add(e.target);
-    }
-  });
+  const view = useMemo(
+    () => (graph.data ? graphView(graph.data, category, search, active, expanded) : null),
+    [graph.data, category, search, active, expanded],
+  );
+  const positions = useMemo(
+    () =>
+      view
+        ? layout({ available: true, truncated: false, nodes: view.nodes, edges: view.edges })
+        : new Map(),
+    [view],
+  );
+  const matching = view?.matching || new Set<string>();
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      void flow.fitView({ padding: 0.2, maxZoom: 1 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [positions, flow]);
   const nodes: GraphNode[] =
-    graph.data?.nodes.map((n) => ({
+    view?.nodes.map((n) => ({
       id: n.id,
       type: 'paradigm',
       position: positions.get(n.id) || { x: 0, y: 0 },
@@ -179,11 +170,11 @@ function GraphBrowser({
         path: n.path,
         open: () => onOpen(n.path),
         highlighted: n.id === active,
-        muted: !matching.has(n.id) || (!!active && !neighbors.has(n.id)),
+        muted: false,
       },
     })) || [];
   const edges =
-    graph.data?.edges.map((e, i) => {
+    view?.edges.map((e, i) => {
       const highlighted = e.source === active || e.target === active;
       return {
         id: `edge-${i}`,
@@ -193,12 +184,13 @@ function GraphBrowser({
         style: {
           stroke: highlighted ? '#b9afff' : '#3a4150',
           strokeWidth: highlighted ? 2 : 1.1,
-          opacity:
-            (!active || highlighted) && matching.has(e.source) && matching.has(e.target)
-              ? 0.85
-              : 0.12,
+          opacity: !view?.focused || highlighted ? 0.85 : 0.12,
         },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#5b6372' },
+        markerEnd: symmetricRelations.has(e.type)
+          ? undefined
+          : { type: MarkerType.ArrowClosed, color: '#5b6372' },
+        data: { relation: e },
+        interactionWidth: 20,
         labelStyle: { fill: '#c3c9d4', fontSize: 11 },
         labelBgStyle: { fill: '#161920', fillOpacity: 0.95 },
       };
@@ -214,7 +206,8 @@ function GraphBrowser({
           <span className="eyebrow">KNOWLEDGE ATLAS</span>
           <h2>探索研究之间的连接</h2>
           <p>
-            {graph.data?.nodes.length ?? '—'} 个节点 · {graph.data?.edges.length ?? '—'} 条关系
+            显示 {view?.nodes.length ?? 0} 个节点 · {view?.edges.length ?? 0} 条关系（全库{' '}
+            {graph.data?.nodes.length ?? '—'} 个节点）
           </p>
         </div>
         <Input
@@ -223,6 +216,7 @@ function GraphBrowser({
           onChange={(e) => {
             setSearch(e.target.value);
             setFocus('');
+            setEvidence(null);
           }}
           allowClear
           placeholder="搜索论文、思路或方法"
@@ -253,7 +247,25 @@ function GraphBrowser({
             <span>{graph.data?.nodes.filter((n) => n.category === c.id).length || 0}</span>
           </button>
         ))}
-        <span className="paradigm-map-hint">点击节点阅读 · 拖动平移 · 滚轮缩放</span>
+        <Button
+          size="small"
+          onClick={() => {
+            setFocus('');
+            setSearch('');
+            setCategory('papers');
+            setExpanded(false);
+            setEvidence(null);
+            onOpen('');
+          }}
+        >
+          返回论文总览
+        </Button>
+        {active && (
+          <Button size="small" onClick={() => setExpanded(!expanded)}>
+            {expanded ? '收起思路和实验' : '展开思路和实验'}
+          </Button>
+        )}
+        <span className="paradigm-map-hint">点击节点阅读 · 点击连线查看依据</span>
       </div>
       {graph.isPending ? (
         <Skeleton active className="graph-loading" paragraph={{ rows: 10 }} />
@@ -280,6 +292,7 @@ function GraphBrowser({
             fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
             minZoom={0.15}
             maxZoom={2}
+            onlyRenderVisibleElements
             nodesDraggable={false}
             nodesConnectable={false}
             elementsSelectable={false}
@@ -287,7 +300,8 @@ function GraphBrowser({
               setFocus(node.id);
               onOpen(node.data.path);
             }}
-            onPaneClick={() => setFocus('')}
+            onEdgeClick={(_, edge) => setEvidence(edge.data?.relation || null)}
+            onPaneClick={() => setEvidence(null)}
             proOptions={{ hideAttribution: true }}
           >
             <Background variant={BackgroundVariant.Dots} color="#2a303b" gap={22} size={1} />
@@ -302,27 +316,49 @@ function GraphBrowser({
               }
             />
           </ReactFlow>
-          {(search || category) && (
+          {(search || (category && category !== 'papers')) && (
             <div className="graph-search-results" aria-label="图谱搜索结果">
               <strong>{matching.size} 个匹配节点</strong>
-              {graph.data.nodes
-                .filter((n) => matching.has(n.id))
-                .map((n) => (
-                  <div key={n.id}>
-                    <button
-                      title="在图谱中定位"
-                      onClick={() => locate(n.id)}
-                      className="graph-locate"
-                    >
-                      ◎
-                    </button>
-                    <button onClick={() => onOpen(n.path)}>{n.title}</button>
-                  </div>
-                ))}
+              {(view?.results || []).map((n) => (
+                <div key={n.id}>
+                  <button
+                    title="在图谱中定位"
+                    onClick={() => locate(n.id)}
+                    className="graph-locate"
+                  >
+                    ◎
+                  </button>
+                  <button onClick={() => onOpen(n.path)}>{graphTitle(n.title)}</button>
+                </div>
+              ))}
+              {matching.size > 80 && <p>显示前 80 项，请增加关键词缩小范围。</p>}
               {!matching.size && <p>换个关键词或类型试试。</p>}
             </div>
           )}
-          <div className="graph-caption">连线来自电池范式库已记录的研究关系</div>
+          {evidence && (
+            <aside className="graph-evidence" aria-label="关系依据">
+              <Button size="small" onClick={() => setEvidence(null)}>
+                关闭依据
+              </Button>
+              <strong>{relations[evidence.type] || evidence.type}</strong>
+              {[evidence.source, evidence.target].map((id) => {
+                const node = graph.data.nodes.find((n) => n.id === id);
+                return (
+                  node && (
+                    <button key={id} onClick={() => onOpen(node.path)}>
+                      {graphTitle(node.title)}
+                    </button>
+                  )
+                );
+              })}
+              <p>{evidence.evidence || '这条历史关系尚未保存具体依据。'}</p>
+            </aside>
+          )}
+          <div className="graph-caption">
+            {(view?.nodes.length || 0) >= GRAPH_LIMIT
+              ? '已显示 160 个节点，请搜索或选择论文缩小范围。'
+              : '默认浏览论文，选择节点查看相邻研究。'}
+          </div>
         </div>
       )}
       {graph.data?.truncated && <Alert type="info" message="当前图谱仅展示部分条目。" />}

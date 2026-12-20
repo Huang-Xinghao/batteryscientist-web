@@ -43,11 +43,24 @@
   align-items: center;
 }
 
-/* The two panes are cards with equal weight; the gutter is the resize handle. */
 .research-layout {
   gap: 0;
 }
-.research-layout .conversation-panel,
+.research-layout .conversation-panel {
+  background: var(--bg);
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+}
+.research-layout .workspace-resizer {
+  background: transparent;
+}
+.research-layout .research-goal {
+  border: none;
+  border-left: 2px solid var(--line-strong);
+  padding: 4px 12px;
+  border-radius: 0;
+}
 .research-layout .workspace-panel {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -113,7 +126,8 @@
 /* Composer: two lines when idle, tools in one compact row. */
 .research-layout .conversation-panel .chat-composer {
   margin: 0 14px;
-  padding: 10px 12px 8px;
+  padding: 14px 14px 10px;
+  border-radius: 20px;
 }
 .research-layout .conversation-panel .chat-composer textarea {
   font-size: 14px;

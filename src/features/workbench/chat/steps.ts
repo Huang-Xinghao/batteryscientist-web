@@ -3,6 +3,10 @@ import type { ActivityEvent } from '../../../api/client';
 
 /** Friendly names for the tools agents call most; anything else shows its own name. */
 const toolNames: Record<string, string> = {
+  inverse_prepare: '准备标定数据',
+  inverse_task: '读取辨识任务',
+  inverse_evaluate: '仿真并比较曲线',
+  inverse_finalize: '导出标定结果',
   search_wiki: '检索范式库',
   read_wiki: '阅读范式库条目',
   search_literature: '检索文献',
@@ -35,7 +39,7 @@ function argumentHint(raw: unknown) {
     const value = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (value && typeof value === 'object') {
       const record = value as Record<string, unknown>;
-      for (const key of ['query', 'path', 'pattern', 'command', 'name', 'node', 'instruction']) {
+      for (const key of ['hypothesis', 'query', 'path', 'pattern', 'command', 'name', 'node', 'instruction']) {
         if (typeof record[key] === 'string' && record[key]) return String(record[key]);
       }
     }
@@ -52,6 +56,16 @@ export type Step = {
   hint?: string;
   detail?: ReactNode;
   time: string;
+  finishedAt?: string;
+};
+
+export type Calibration = {
+  iteration: number;
+  rmse: number;
+  best: number;
+  target: [number, number][];
+  fitted: [number, number][];
+  initial?: [number, number][];
 };
 
 /** Builds one step per tool call (start and end merged) or per other process event. */
@@ -62,11 +76,15 @@ export function toolStep(
 ): Step {
   const data = event.data;
   const finished = event.kind === 'tool_end';
+  const fit = data.calibration as Calibration | undefined;
   return {
     key: `step-${event.id}`,
     status: finished ? (data.is_error ? 'error' : 'done') : live ? 'running' : 'done',
-    title: toolName(data.tool),
+    title: fit
+      ? `第 ${fit.iteration} 次仿真 · ${fit.rmse.toFixed(2)} mV · 已选 ${fit.best.toFixed(2)} mV`
+      : toolName(data.tool),
     hint: argumentHint(data.arguments || start?.data.arguments),
     time: (start || event).created_at,
+    finishedAt: finished && start ? event.created_at : undefined,
   };
 }

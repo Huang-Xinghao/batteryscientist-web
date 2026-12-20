@@ -376,7 +376,8 @@ export default function LiteratureJourney({
         {!!relations.length && <span>论文间关系 {relations.length} 条</span>}
       </div>
       <p className="literature-caption">
-        默认按清晰字号显示，拖动浏览、滚轮缩放。点击节点或紫色论文连线查看详情。紫线为报告归纳的论文关系，灰色虚线为报告组织关系。
+        拖动或双指滑动平移，捏合或按住 Ctrl/⌘
+        滚轮缩放。点击节点或紫色论文连线查看详情。紫线为报告归纳的论文关系，灰色虚线为报告组织关系。
       </p>
       {reportLoading && <p className="literature-caption">正在加载报告…</p>}
       {reportWaiting && <p className="literature-caption">报告尚未生成，检索进展将持续显示。</p>}
@@ -403,6 +404,11 @@ export default function LiteratureJourney({
           }}
           nodesDraggable={false}
           nodesConnectable={false}
+          panOnDrag
+          panOnScroll
+          zoomOnScroll={false}
+          zoomOnPinch
+          zoomActivationKeyCode={['Control', 'Meta']}
           edgesFocusable={false}
           colorMode="dark"
           defaultViewport={{ x: 0, y: 0, zoom: 1 }}

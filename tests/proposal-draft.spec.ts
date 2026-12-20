@@ -105,7 +105,7 @@ test('a leftover review draft explains itself and can be archived to continue', 
   expect(calls.archive).toBe(1);
   expect(calls.runs[0]).toMatchObject({ action: 'review', answer: '' });
   await expect(card).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /按此方案继续/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '确认并继续', exact: true })).toBeVisible();
 });
 
 test('a leftover review draft can be handed to the Agent for revision', async ({ page }) => {

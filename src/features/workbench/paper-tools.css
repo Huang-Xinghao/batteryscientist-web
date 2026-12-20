@@ -1,0 +1,52 @@
+.paper-tools,
+.paper-issue {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+}
+.paper-tools .ant-btn,
+.paper-tools .ant-checkbox-wrapper {
+  font-size: 12px;
+}
+.paper-issue {
+  max-height: 100px;
+  overflow: auto;
+  color: var(--danger);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.paper-selection,
+.paper-change del,
+.paper-change ins {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  margin: 8px 0;
+  max-height: 190px;
+  overflow: auto;
+  background: var(--bg);
+}
+.paper-change del {
+  color: var(--danger);
+}
+.paper-change ins {
+  color: var(--brand);
+  text-decoration: none;
+}
+.paper-change {
+  margin-block: 16px;
+}
+.paper-sync-marker {
+  position: absolute;
+  width: 36px;
+  height: 18px;
+  transform: translate(-50%, -80%);
+  background: #ebbd4b80;
+  border: 1px solid #dc9e30;
+  pointer-events: none;
+}

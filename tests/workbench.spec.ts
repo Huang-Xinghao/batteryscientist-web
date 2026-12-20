@@ -178,7 +178,8 @@ test('expert questions have a visible entry and collaboration mode can be chosen
 }) => {
   await openFixture(page);
   await expect(page.getByRole('button', { name: '查看问题并回答' })).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: /优先研究哪一个泛化问题/ })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: '专家反馈', exact: true })).toBeVisible();
+  await expect(page.locator('.checkpoint-message')).toHaveCount(0);
   await createEmptyProject(page, '模式选择测试');
   const mode = page.getByRole('radiogroup', { name: '对话协作方式' });
   await expect(mode.getByText('专家模式', { exact: true })).toBeVisible();
@@ -186,28 +187,17 @@ test('expert questions have a visible entry and collaboration mode can be chosen
   await expect(mode.locator('.ant-segmented-item-selected')).toContainText('全自动');
 });
 
-test('review questions have independent drafts and submit their matching answers together', async ({
+test('review uses only the bottom composer and retains feedback when submission fails', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route(/\/api\/projects\/[^/?]+$/, async (route) => {
-    const response = await route.fetch();
-    const project = await response.json();
-    if (project.state?.expert_checkpoint)
-      project.state.expert_checkpoint.questions = [
-        '优先研究哪一个泛化问题？',
-        '希望使用什么数据集？',
-      ];
-    await route.fulfill({ response, json: project });
-  });
   await openFixture(page);
   await page.getByRole('button', { name: '研究对话', exact: true }).click();
-  const first = page.getByRole('textbox', { name: /优先研究哪一个泛化问题/ });
-  const second = page.getByRole('textbox', { name: /希望使用什么数据集/ });
-  await first.fill('优先跨电芯泛化');
-  await second.fill('NASA 和 CALCE');
-  await expect(page.getByText('已回答 2 / 2')).toBeVisible();
-  await page.getByLabel('专家反馈').fill('先完成文献对照');
+  await expect(page.locator('.checkpoint-message')).toHaveCount(0);
+  await expect(page.locator('.review-question-list')).toHaveCount(0);
+  const input = page.getByRole('textbox', { name: '专家反馈', exact: true });
+  await expect(input).toHaveCount(1);
+  await input.fill('优先跨电芯泛化，使用 NASA 和 CALCE，先完成文献对照');
   let fail = true;
   let body: Record<string, unknown> | undefined;
   await page.route('**/api/projects/*/runs', async (route) => {
@@ -217,23 +207,15 @@ test('review questions have independent drafts and submit their matching answers
       json: fail ? { detail: '检查点已更新，请刷新' } : { id: 'question-review' },
     });
   });
-  await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: '提交意见并继续', exact: true }).click();
   await expect(page.getByText('检查点已更新，请刷新')).toBeVisible();
-  await expect(first).toHaveValue('优先跨电芯泛化');
-  await expect(second).toHaveValue('NASA 和 CALCE');
+  await expect(input).toHaveValue('优先跨电芯泛化，使用 NASA 和 CALCE，先完成文献对照');
   fail = false;
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await first.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'artifacts/review-question-answers-mobile.png' });
-  await page.getByRole('button', { name: '提交意见并继续' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(first).toHaveValue('');
-  await expect(second).toHaveValue('');
-  expect(body?.answer).toBe(
-    '问题 1：优先研究哪一个泛化问题？\n回答：优先跨电芯泛化\n\n问题 2：希望使用什么数据集？\n回答：NASA 和 CALCE\n\n补充意见：先完成文献对照',
-  );
+  await page.getByRole('button', { name: '提交意见并继续', exact: true }).click();
+  await expect(input).toHaveValue('');
+  expect(body?.answer).toBe('优先跨电芯泛化，使用 NASA 和 CALCE，先完成文献对照');
   expect(typeof body?.checkpoint_token).toBe('string');
+  await expect(page.getByRole('button', { name: '确认并继续', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.unrouteAll({ behavior: 'wait' });
 });

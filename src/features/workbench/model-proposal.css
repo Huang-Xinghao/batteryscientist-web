@@ -24,8 +24,7 @@
   margin-top: 24px;
   overflow-wrap: anywhere;
 }
-.model-description h3,
-.model-questions h3 {
+.model-description h3 {
   font-size: 16px;
 }
 .model-description table {
@@ -35,19 +34,6 @@
 .model-description th {
   border: 1px solid var(--line);
   padding: 6px;
-}
-.model-questions {
-  margin-top: 28px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-.model-questions label {
-  display: block;
-  margin-bottom: 18px;
-  line-height: 1.8;
-}
-.model-questions .ant-btn {
-  margin: 8px 10px 0 0;
 }
 
 /* A leftover proposal-review draft that must be handled before continuing. */
@@ -76,11 +62,25 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.model-questions .proposal-draft-actions .ant-btn {
-  margin: 0;
-}
 .proposal-draft-card small {
   display: block;
   margin-top: 10px;
   color: var(--muted);
+}
+
+.proposal-chat-review {
+  padding: 12px 4px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.proposal-chat-review h3 {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.proposal-chat-review ol {
+  padding-left: 22px;
+  margin: 0;
+}
+.proposal-chat-review li {
+  margin-bottom: 10px;
 }

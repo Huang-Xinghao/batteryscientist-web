@@ -2,10 +2,12 @@ import { active, type ActivityEvent, type Project } from '../../api/client';
 import { agentActivity, agentNames, currentActor, isRole } from './agents';
 import { activeOperation, activityLabel, operationLabel } from './chat/activity';
 import './agent-status.css';
+import { taskStatus } from './taskStatus';
 
 export function AgentStatus({ project, events }: { project: Project; events: ActivityEvent[] }) {
   const running = active(project.status);
-  const actor = currentActor(project, events);
+  const waiting = project.status === 'awaiting_answer' ? project.pending_questions?.[0] : undefined;
+  const actor = waiting && isRole(waiting.role) ? waiting.role : currentActor(project, events);
   const operation = activeOperation(project);
   const latest = agentActivity(project, events, actor);
   const status = running
@@ -20,7 +22,7 @@ export function AgentStatus({ project, events }: { project: Project; events: Act
       ? '等待你审阅'
       : project.status === 'awaiting_results'
         ? '等待实验结果'
-        : '等待你的指令';
+        : taskStatus(project);
   // Show concurrent work only when the backend records a running operation for that role.
   const operations = Array.isArray(project.progress.operations) ? project.progress.operations : [];
   const workers = running
@@ -36,7 +38,10 @@ export function AgentStatus({ project, events }: { project: Project; events: Act
     : [];
   return (
     <div className="agent-status-bar" role="status" aria-label="当前执行进展">
-      <span className={`agent-status-dot ${running ? 'is-running' : ''}`} aria-hidden="true" />
+      <span
+        className={`agent-status-dot ${running && !waiting ? 'is-running' : ''}`}
+        aria-hidden="true"
+      />
       <span className="agent-status-text">
         {workers.length ? (
           <>

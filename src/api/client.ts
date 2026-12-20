@@ -66,6 +66,7 @@ export const api = {
     }),
   paradigmGraph: () => request<ParadigmGraph>('/libraries/paradigms/graph'),
   paradigmFigures: () => request<LibraryFigures>('/libraries/paradigms/figures'),
+  datasets: () => request<{ name: string; samples: number }[]>('/datasets'),
   library: (kind: LibraryKind, q = '', category = '') =>
     request<LibraryIndex>(`/libraries/${kind}?${new URLSearchParams({ q, category })}`),
   libraryDocument: (kind: LibraryKind, path: string) =>

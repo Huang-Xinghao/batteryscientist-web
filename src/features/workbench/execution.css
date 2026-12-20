@@ -1,0 +1,89 @@
+.execution-monitor {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.execution-monitor h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--ink);
+  margin: 16px 0 10px;
+}
+.execution-monitor h3:first-child {
+  margin-top: 0;
+}
+.execution-monitor h3 span,
+.execution-monitor figcaption {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.execution-monitor .ant-select {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+.gpu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+}
+.gpu-sample {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 12px;
+  line-height: 1.8;
+}
+.gpu-sample .ant-tag {
+  margin: 0 0 0 6px;
+}
+.execution-monitor details {
+  margin: 16px 0;
+}
+.execution-monitor summary {
+  cursor: pointer;
+}
+.execution-monitor pre {
+  max-height: 250px;
+  overflow: auto;
+  background: var(--bg);
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.training-metrics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.execution-monitor button:not(.ant-btn) {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.training-metrics button[aria-pressed] {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.training-metrics button[aria-pressed='true'] {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.execution-monitor figure {
+  margin: 16px 0;
+}
+.execution-monitor figure svg {
+  height: 126px;
+  width: 100%;
+}

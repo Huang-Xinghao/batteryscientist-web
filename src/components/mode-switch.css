@@ -4,7 +4,7 @@
   min-width: 0;
 }
 .mode-switch.ant-segmented {
-  --mode-accent: #c8c1ed;
+  --mode-accent: var(--brand-strong);
   padding: 3px;
   border: 1px solid #ffffff08;
   border-radius: 11px;

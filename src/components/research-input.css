@@ -1,0 +1,35 @@
+.research-options {
+  width: min(340px, calc(100vw - 64px));
+  max-height: min(300px, 36dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.research-options button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: 7px;
+  padding: 9px;
+  cursor: pointer;
+  background: none;
+  text-align: left;
+  color: var(--ink);
+}
+.research-options button:is(:hover, [aria-selected='true']) {
+  background: var(--surface-3);
+}
+.research-options small {
+  color: var(--brand);
+  min-width: 84px;
+}
+.research-options span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.research-options p {
+  margin: 8px;
+  color: var(--muted);
+}

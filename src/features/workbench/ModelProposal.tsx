@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Input, Spin } from 'antd';
-import { CheckCircleFilled, EditOutlined, InboxOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Spin } from 'antd';
+import { EditOutlined, InboxOutlined } from '@ant-design/icons';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { useBlocker } from 'react-router-dom';
 import { active, api, request, type ProposalOverview } from '../../api/client';
 import type { components } from '../../api/schema';
 import './model-proposal.css';
@@ -14,13 +13,49 @@ import './model-proposal.css';
 type Overview = ProposalOverview;
 type ReviewArchive = components['schemas']['ReviewArchiveView'];
 
-export default function ModelProposal({
-  projectId,
-  onDirtyChange,
-}: {
-  projectId: string;
-  onDirtyChange: (dirty: boolean) => void;
-}) {
+export default function ModelProposal({ projectId }: { projectId: string }) {
+  const overview = useQuery({
+    queryKey: ['proposal-overview', projectId],
+    queryFn: () => request<Overview>(`/projects/${projectId}/proposal-overview`),
+    refetchInterval: 10000,
+  });
+  if (overview.isPending) return <Spin className="editor-loading" />;
+  if (overview.isError)
+    return <Alert type="error" message="方案加载失败" description={overview.error.message} />;
+  const data = overview.data;
+  return (
+    <section className="model-proposal" aria-label="模型方案">
+      <h2>模型架构</h2>
+      {data.diagram ? (
+        <pre className="model-architecture" aria-label="模型架构图">
+          {data.diagram}
+        </pre>
+      ) : (
+        <p>当前正式方案未包含架构图。</p>
+      )}
+      {(
+        [
+          ['模型输入', data.input],
+          ['模型架构', data.architecture],
+          ['模型输出', data.output],
+        ] as const
+      ).map(([title, body]) => (
+        <section key={title} className="model-description">
+          <h3>{title}</h3>
+          <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+            {body
+              .replace(/```[^\n]*\n([\s\S]*?)```/g, (block, code: string) =>
+                code.trim() === data.diagram ? '' : block,
+              )
+              .trim() || '当前正式方案未单独说明。'}
+          </ReactMarkdown>
+        </section>
+      ))}
+    </section>
+  );
+}
+
+export function ProposalReview({ projectId }: { projectId: string }) {
   const client = useQueryClient();
   const { message, modal } = App.useApp();
   const project = useQuery({
@@ -41,19 +76,11 @@ export default function ModelProposal({
       : null;
   const questions = checkpoint?.questions || [];
   const key = JSON.stringify([overview.data?.sha256, project.data?.checkpoint_token, questions]);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    setAnswers({});
     setError('');
   }, [key]);
-  const dirty = Object.values(answers).some((answer) => !!answer.trim());
-  useEffect(() => {
-    onDirtyChange(dirty);
-    return () => onDirtyChange(false);
-  }, [dirty, onDirtyChange]);
-  const blocker = useBlocker(dirty);
   async function submit(accept: boolean, answer?: string) {
     if (!project.data || !overview.data || !checkpoint) return;
     setBusy(true);
@@ -68,15 +95,8 @@ export default function ModelProposal({
       await api.run(projectId, {
         action: 'review',
         checkpoint_token: project.data.checkpoint_token,
-        answer:
-          answer ??
-          (accept
-            ? ''
-            : questions
-                .map((question, i) => `问题：${question}\n回答：${answers[i] || ''}`)
-                .join('\n\n')),
+        answer: answer ?? '',
       });
-      setAnswers({});
       await client.invalidateQueries({ queryKey: ['project', projectId] });
       message.success(
         answer ? '已交给 Agent 修订方案' : accept ? '已确认方案，继续下一步' : '回答已提交',
@@ -139,121 +159,48 @@ export default function ModelProposal({
         pending.hasRevision && '有一次 Agent 修订尚未批准',
       ].filter(Boolean)
     : [];
+  if (!checkpoint) return null;
   return (
-    <section className="model-proposal" aria-label="模型方案">
-      {blocker.state === 'blocked' && (
-        <Alert
-          type="warning"
-          message="回答尚未提交"
-          action={
-            <>
-              <Button onClick={() => blocker.reset()}>继续填写</Button>
-              <Button onClick={() => blocker.proceed()}>放弃回答并离开</Button>
-            </>
-          }
-        />
-      )}
-      <h2>模型架构</h2>
-      {data.diagram ? (
-        <pre className="model-architecture" aria-label="模型架构图">
-          {data.diagram}
-        </pre>
-      ) : (
-        <p>当前正式方案未包含架构图。</p>
-      )}
-      {(
-        [
-          ['模型输入', data.input],
-          ['模型架构', data.architecture],
-          ['模型输出', data.output],
-        ] as const
-      ).map(([title, body]) => (
-        <section key={title} className="model-description">
-          <h3>{title}</h3>
-          <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-            {body
-              .replace(/```[^\n]*\n([\s\S]*?)```/g, (block, code: string) =>
-                code.trim() === data.diagram ? '' : block,
-              )
-              .trim() || '当前正式方案未单独说明。'}
-          </ReactMarkdown>
-        </section>
-      ))}
-      {checkpoint && (
-        <section className="model-questions" aria-label="方案问题">
-          <h3>需要你确认的问题</h3>
-          {questions.map((question, index) => (
-            <label key={question}>
-              {question}
-              <Input.TextArea
-                aria-label={question}
-                rows={3}
-                value={answers[index] || ''}
-                onChange={(event) => setAnswers({ ...answers, [index]: event.target.value })}
-                disabled={busy}
-              />
-            </label>
+    <section className="proposal-chat-review" aria-label="方案问题">
+      <h3>需要你确认的问题</h3>
+      {questions.length ? (
+        <ol>
+          {questions.map((question) => (
+            <li key={question}>{question}</li>
           ))}
-          {pending ? (
-            <div className="proposal-draft-card" role="region" aria-label="未处理的方案审阅草稿">
-              <h4>
-                <EditOutlined aria-hidden /> 有一份方案审阅草稿还没处理
-              </h4>
-              <p>
-                这是之前在方案审阅里留下的修改
-                {draftDetails.length ? `（${draftDetails.join('，')}）` : ''}
-                。继续之前需要先处理它，选一种方式：
-              </p>
-              <div className="proposal-draft-actions">
-                <Button
-                  type="primary"
-                  data-burst
-                  icon={<EditOutlined aria-hidden />}
-                  loading={busy}
-                  disabled={busy || pending.unreadable}
-                  onClick={() => void resolveDraft(true)}
-                >
-                  让 Agent 按草稿修订方案
-                </Button>
-                <Button
-                  icon={<InboxOutlined aria-hidden />}
-                  disabled={busy}
-                  onClick={confirmArchive}
-                >
-                  归档草稿，按当前方案继续
-                </Button>
-              </div>
-              <small>两种方式都会先把草稿移到 refine-logs/archive/ 保留，不会删除。</small>
-            </div>
-          ) : (
-            !questions.length && <p>是否按以上模型方案继续？</p>
-          )}
-          {error && <Alert type="error" message={error} />}
-          {!pending && !!questions.length && (
+        </ol>
+      ) : (
+        <p>是否按当前模型方案继续？</p>
+      )}
+      {pending && (
+        <div className="proposal-draft-card" role="region" aria-label="未处理的方案审阅草稿">
+          <h4>
+            <EditOutlined aria-hidden /> 有一份方案审阅草稿还没处理
+          </h4>
+          <p>
+            这是之前在方案审阅里留下的修改
+            {draftDetails.length ? `（${draftDetails.join('，')}）` : ''}
+            。继续之前需要先处理它，选一种方式：
+          </p>
+          <div className="proposal-draft-actions">
             <Button
               type="primary"
-              loading={busy}
-              disabled={busy || questions.some((_, index) => !answers[index]?.trim())}
-              onClick={() => void submit(false)}
-            >
-              提交回答
-            </Button>
-          )}
-          {!pending && (
-            <Button
-              type={questions.length ? 'default' : 'primary'}
-              size="large"
               data-burst
-              icon={<CheckCircleFilled aria-hidden />}
+              icon={<EditOutlined aria-hidden />}
               loading={busy}
-              disabled={busy || Object.values(answers).some((answer) => answer.trim())}
-              onClick={() => void submit(true)}
+              disabled={busy || pending.unreadable}
+              onClick={() => void resolveDraft(true)}
             >
-              按此方案继续
+              让 Agent 按草稿修订方案
             </Button>
-          )}
-        </section>
+            <Button icon={<InboxOutlined aria-hidden />} disabled={busy} onClick={confirmArchive}>
+              归档草稿，按当前方案继续
+            </Button>
+          </div>
+          <small>两种方式都会先把草稿移到 refine-logs/archive/ 保留，不会删除。</small>
+        </div>
       )}
+      {error && <Alert type="error" message={error} />}
     </section>
   );
 }

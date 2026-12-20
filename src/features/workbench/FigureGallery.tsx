@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { Button, Empty, Image, Input, Select, Tooltip } from 'antd';
+import { Button, Empty, Image, Input, Select, Tag, Tooltip } from 'antd';
 import { DownloadOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { api, type ProjectFile } from '../../api/client';
 import { formatArtifactSize, isImagePath } from '../../shared/file-preview/display';
 import './gallery.css';
-import { artifactStage, artifactStages, isPaperFigure } from './artifactStages';
+import { formatDate } from '../../lib/date';
+import { artifactStage, artifactStages, isResearchFigure } from './artifactStages';
 
-function FigureCard({ projectId, file }: { projectId: string; file: ProjectFile }) {
+function FigureCard({
+  projectId,
+  file,
+  updated,
+}: {
+  projectId: string;
+  file: ProjectFile;
+  updated?: boolean;
+}) {
   const [dimensions, setDimensions] = useState('');
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -60,6 +69,10 @@ function FigureCard({ projectId, file }: { projectId: string; file: ProjectFile 
           </Tooltip>
         </div>
         <div className="figure-directory">{stage}</div>
+        <div className="figure-version">
+          更新于 {formatDate(new Date(file.modified * 1000).toISOString())}
+        </div>
+        {updated && <Tag color="cyan">本次打开后已更新</Tag>}
         <div className="figure-metadata">
           <span>{formatArtifactSize(file.size)}</span>
           <span>{dimensions}</span>
@@ -70,10 +83,18 @@ function FigureCard({ projectId, file }: { projectId: string; file: ProjectFile 
   );
 }
 
-export function FigureGallery({ projectId, files }: { projectId: string; files: ProjectFile[] }) {
+export function FigureGallery({
+  projectId,
+  files,
+  updatedPaths = new Set<string>(),
+}: {
+  projectId: string;
+  files: ProjectFile[];
+  updatedPaths?: Set<string>;
+}) {
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState('path');
-  const images = files.filter((file) => isImagePath(file.path) && isPaperFigure(file));
+  const [sort, setSort] = useState('modified');
+  const images = files.filter((file) => isImagePath(file.path) && isResearchFigure(file));
   const visible = images
     .filter((file) =>
       `${file.path} ${artifactStages.find((entry) => entry.id === artifactStage(file.path))?.label || ''}`
@@ -124,6 +145,7 @@ export function FigureGallery({ projectId, files }: { projectId: string; files: 
                   key={`${file.path}:${file.modified}`}
                   projectId={projectId}
                   file={file}
+                  updated={updatedPaths.has(file.path)}
                 />
               ))}
             </div>

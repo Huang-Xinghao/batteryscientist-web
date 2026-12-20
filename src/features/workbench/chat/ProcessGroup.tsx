@@ -98,6 +98,11 @@ export function ProcessGroup({
                 </span>
                 <span className="process-step-title">{step.title}</span>
                 {step.hint ? <span className="process-step-hint">{step.hint}</span> : null}
+                {step.finishedAt && Date.parse(step.finishedAt) >= Date.parse(step.time) && (
+                  <span className="process-step-duration">
+                    {duration(step.time, Date.parse(step.finishedAt))}
+                  </span>
+                )}
               </button>
               {openStep === step.key && step.detail ? (
                 <div className="process-step-detail">{step.detail}</div>
